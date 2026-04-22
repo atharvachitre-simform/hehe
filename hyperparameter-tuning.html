@@ -1,0 +1,1836 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Hyperparameter Tuning — ML Reference</title>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=IBM+Plex+Mono:wght@300;400;500&family=IBM+Plex+Sans:ital,wght@0,300;0,400;0,500;1,300&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0a0c0f;
+    --bg2: #0f1217;
+    --bg3: #141820;
+    --surface: #1a2030;
+    --surface2: #212840;
+    --border: #2a3448;
+    --border2: #3a4560;
+    --amber: #f5a623;
+    --amber2: #ffcc66;
+    --amber3: #ffeaa0;
+    --teal: #00d4b8;
+    --pink: #ff6b8a;
+    --blue: #4d9fff;
+    --green: #5dde8a;
+    --text: #e8ecf4;
+    --text2: #9aa5bc;
+    --text3: #636e85;
+    --radius: 10px;
+  }
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  html { scroll-behavior: smooth; }
+
+  body {
+    font-family: 'IBM Plex Sans', sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    display: flex;
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  /* SIDEBAR */
+  #sidebar {
+    width: 280px;
+    min-width: 280px;
+    background: var(--bg2);
+    border-right: 1px solid var(--border);
+    height: 100vh;
+    position: sticky;
+    top: 0;
+    overflow-y: auto;
+    padding: 0 0 40px;
+    z-index: 100;
+    scrollbar-width: thin;
+    scrollbar-color: var(--border2) transparent;
+  }
+  #sidebar::-webkit-scrollbar { width: 4px; }
+  #sidebar::-webkit-scrollbar-track { background: transparent; }
+  #sidebar::-webkit-scrollbar-thumb { background: var(--border2); border-radius: 4px; }
+
+  .sidebar-header {
+    padding: 24px 20px 20px;
+    border-bottom: 1px solid var(--border);
+    position: sticky;
+    top: 0;
+    background: var(--bg2);
+    z-index: 2;
+  }
+  .sidebar-logo {
+    font-family: 'Syne', sans-serif;
+    font-weight: 800;
+    font-size: 15px;
+    letter-spacing: 0.08em;
+    color: var(--amber);
+    text-transform: uppercase;
+    line-height: 1.2;
+  }
+  .sidebar-logo span { color: var(--text3); font-weight: 400; }
+  .sidebar-subtitle {
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 10px;
+    color: var(--text3);
+    margin-top: 4px;
+    letter-spacing: 0.05em;
+  }
+
+  .sidebar-section {
+    padding: 16px 20px 8px;
+  }
+  .sidebar-section-label {
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 10px;
+    font-weight: 500;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--text3);
+    margin-bottom: 8px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .sidebar-section-label::after {
+    content: '';
+    flex: 1;
+    height: 1px;
+    background: var(--border);
+  }
+
+  .nav-item {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 7px 12px;
+    border-radius: 7px;
+    cursor: pointer;
+    transition: all 0.15s;
+    text-decoration: none;
+    margin-bottom: 2px;
+  }
+  .nav-item:hover { background: var(--surface); }
+  .nav-item.active { background: var(--surface2); }
+  .nav-dot {
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    flex-shrink: 0;
+  }
+  .nav-label {
+    font-size: 13px;
+    font-weight: 400;
+    color: var(--text2);
+    flex: 1;
+    line-height: 1.3;
+  }
+  .nav-item:hover .nav-label, .nav-item.active .nav-label { color: var(--text); }
+  .nav-badge {
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 10px;
+    color: var(--text3);
+    background: var(--bg3);
+    padding: 2px 6px;
+    border-radius: 4px;
+    border: 1px solid var(--border);
+  }
+
+  /* MAIN */
+  #main {
+    flex: 1;
+    overflow-y: auto;
+    padding: 40px 48px;
+    max-width: calc(100vw - 280px);
+  }
+
+  .page-hero {
+    margin-bottom: 48px;
+    padding-bottom: 40px;
+    border-bottom: 1px solid var(--border);
+  }
+  .page-tag {
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 11px;
+    color: var(--amber);
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    margin-bottom: 12px;
+  }
+  .page-title {
+    font-family: 'Syne', sans-serif;
+    font-size: 52px;
+    font-weight: 800;
+    line-height: 1.05;
+    letter-spacing: -0.02em;
+    color: var(--text);
+    margin-bottom: 16px;
+  }
+  .page-title em { color: var(--amber); font-style: normal; }
+  .page-desc {
+    font-size: 15px;
+    color: var(--text2);
+    line-height: 1.7;
+    max-width: 620px;
+    font-weight: 300;
+  }
+
+  .stats-row {
+    display: flex;
+    gap: 24px;
+    margin-top: 28px;
+    flex-wrap: wrap;
+  }
+  .stat-box {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 14px 20px;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+  .stat-num {
+    font-family: 'Syne', sans-serif;
+    font-size: 26px;
+    font-weight: 800;
+    color: var(--amber);
+  }
+  .stat-lbl {
+    font-size: 12px;
+    color: var(--text3);
+    line-height: 1.4;
+  }
+
+  /* SECTION HEADERS */
+  .section-header {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    margin-bottom: 28px;
+    margin-top: 48px;
+    padding-top: 8px;
+  }
+  .section-header:first-of-type { margin-top: 0; }
+  .section-icon {
+    width: 40px;
+    height: 40px;
+    border-radius: 10px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 18px;
+    flex-shrink: 0;
+  }
+  .section-icon.supervised { background: rgba(245,166,35,0.15); border: 1px solid rgba(245,166,35,0.3); }
+  .section-icon.unsupervised { background: rgba(0,212,184,0.12); border: 1px solid rgba(0,212,184,0.3); }
+  .section-title-wrap {}
+  .section-category {
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 10px;
+    color: var(--text3);
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    margin-bottom: 3px;
+  }
+  .section-title {
+    font-family: 'Syne', sans-serif;
+    font-size: 22px;
+    font-weight: 700;
+    color: var(--text);
+  }
+
+  /* MODEL CARD */
+  .model-card {
+    background: var(--bg2);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    margin-bottom: 24px;
+    overflow: hidden;
+    transition: border-color 0.2s;
+    scroll-margin-top: 20px;
+  }
+  .model-card:hover { border-color: var(--border2); }
+
+  .model-header {
+    padding: 20px 24px;
+    cursor: pointer;
+    display: flex;
+    align-items: flex-start;
+    gap: 16px;
+    transition: background 0.15s;
+  }
+  .model-header:hover { background: rgba(255,255,255,0.02); }
+
+  .model-badge {
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 10px;
+    padding: 3px 8px;
+    border-radius: 5px;
+    border: 1px solid;
+    flex-shrink: 0;
+    margin-top: 2px;
+  }
+  .badge-clf { color: var(--blue); border-color: rgba(77,159,255,0.3); background: rgba(77,159,255,0.08); }
+  .badge-reg { color: var(--green); border-color: rgba(93,222,138,0.3); background: rgba(93,222,138,0.08); }
+  .badge-both { color: var(--amber); border-color: rgba(245,166,35,0.3); background: rgba(245,166,35,0.08); }
+  .badge-cluster { color: var(--teal); border-color: rgba(0,212,184,0.3); background: rgba(0,212,184,0.08); }
+  .badge-dim { color: var(--pink); border-color: rgba(255,107,138,0.3); background: rgba(255,107,138,0.08); }
+
+  .model-info { flex: 1; }
+  .model-name {
+    font-family: 'Syne', sans-serif;
+    font-size: 18px;
+    font-weight: 700;
+    color: var(--text);
+    margin-bottom: 5px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+  .model-sklearn {
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 11px;
+    color: var(--text3);
+    font-weight: 300;
+  }
+  .model-desc {
+    font-size: 13px;
+    color: var(--text2);
+    line-height: 1.6;
+    font-weight: 300;
+  }
+
+  .model-meta {
+    display: flex;
+    gap: 8px;
+    margin-top: 10px;
+    flex-wrap: wrap;
+  }
+  .meta-tag {
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 10px;
+    color: var(--text3);
+    background: var(--bg3);
+    padding: 2px 7px;
+    border-radius: 4px;
+    border: 1px solid var(--border);
+  }
+
+  .expand-btn {
+    width: 32px;
+    height: 32px;
+    border-radius: 8px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 14px;
+    color: var(--text3);
+    flex-shrink: 0;
+    transition: all 0.2s;
+  }
+  .model-card.expanded .expand-btn {
+    transform: rotate(180deg);
+    background: var(--surface2);
+    color: var(--text);
+    border-color: var(--border2);
+  }
+
+  .model-body {
+    display: none;
+    padding: 0 24px 24px;
+    border-top: 1px solid var(--border);
+    animation: fadeIn 0.25s ease;
+  }
+  .model-card.expanded .model-body { display: block; }
+
+  @keyframes fadeIn {
+    from { opacity: 0; transform: translateY(-6px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  .params-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(340px, 1fr));
+    gap: 16px;
+    margin-top: 20px;
+  }
+
+  /* PARAM CARD */
+  .param-card {
+    background: var(--bg3);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 16px;
+    transition: border-color 0.2s, box-shadow 0.2s;
+  }
+  .param-card:hover {
+    border-color: var(--border2);
+    box-shadow: 0 4px 20px rgba(0,0,0,0.3);
+  }
+
+  .param-top {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    margin-bottom: 8px;
+  }
+  .param-name {
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 13px;
+    font-weight: 500;
+    color: var(--amber2);
+  }
+  .param-default {
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 11px;
+    color: var(--text3);
+    background: var(--surface);
+    padding: 2px 7px;
+    border-radius: 5px;
+    border: 1px solid var(--border);
+    flex-shrink: 0;
+    margin-left: 8px;
+  }
+
+  .param-type {
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 10px;
+    color: var(--text3);
+    margin-bottom: 8px;
+  }
+
+  .param-def {
+    font-size: 12.5px;
+    color: var(--text2);
+    line-height: 1.65;
+    margin-bottom: 10px;
+    font-weight: 300;
+  }
+
+  .param-impact-label {
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 10px;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--text3);
+    margin-bottom: 6px;
+  }
+
+  .impact-row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 5px;
+  }
+  .impact-key {
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 10px;
+    color: var(--text3);
+    width: 80px;
+    flex-shrink: 0;
+  }
+  .impact-bar-wrap {
+    flex: 1;
+    height: 5px;
+    background: var(--surface);
+    border-radius: 3px;
+    overflow: hidden;
+  }
+  .impact-bar {
+    height: 100%;
+    border-radius: 3px;
+    transition: width 0.6s cubic-bezier(.23,1.01,.32,1);
+  }
+  .impact-val {
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 10px;
+    color: var(--text3);
+    width: 28px;
+    text-align: right;
+    flex-shrink: 0;
+  }
+
+  .param-range {
+    margin-top: 10px;
+  }
+  .range-label {
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 10px;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--text3);
+    margin-bottom: 6px;
+  }
+  .range-values {
+    display: flex;
+    gap: 6px;
+    flex-wrap: wrap;
+  }
+  .range-val {
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 11px;
+    color: var(--teal);
+    background: rgba(0,212,184,0.07);
+    border: 1px solid rgba(0,212,184,0.2);
+    padding: 2px 8px;
+    border-radius: 5px;
+  }
+  .range-val.highlight {
+    color: var(--amber);
+    background: rgba(245,166,35,0.08);
+    border-color: rgba(245,166,35,0.3);
+  }
+
+  .param-tip {
+    margin-top: 10px;
+    padding: 8px 10px;
+    border-left: 3px solid var(--amber);
+    background: rgba(245,166,35,0.05);
+    border-radius: 0 6px 6px 0;
+    font-size: 11.5px;
+    color: var(--text2);
+    line-height: 1.55;
+    font-style: italic;
+    font-weight: 300;
+  }
+  .param-tip strong { font-style: normal; font-weight: 500; color: var(--amber2); }
+
+  /* TRADEOFF SECTION */
+  .tradeoff-box {
+    margin-top: 20px;
+    padding: 16px 18px;
+    background: rgba(245,166,35,0.04);
+    border: 1px solid rgba(245,166,35,0.15);
+    border-radius: 10px;
+  }
+  .tradeoff-title {
+    font-family: 'Syne', sans-serif;
+    font-size: 13px;
+    font-weight: 700;
+    color: var(--amber);
+    margin-bottom: 10px;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .tradeoff-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
+  }
+  .tradeoff-col-label {
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 10px;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    margin-bottom: 6px;
+    color: var(--text3);
+  }
+  .tradeoff-item {
+    font-size: 12px;
+    color: var(--text2);
+    line-height: 1.5;
+    padding-left: 10px;
+    border-left: 2px solid;
+    margin-bottom: 5px;
+    font-weight: 300;
+  }
+  .tradeoff-item.low { border-color: var(--blue); }
+  .tradeoff-item.high { border-color: var(--pink); }
+
+  /* SEARCH */
+  .search-wrap {
+    position: sticky;
+    top: 0;
+    z-index: 10;
+    background: var(--bg);
+    padding: 0 0 24px;
+    margin-bottom: 4px;
+  }
+  .search-box {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    background: var(--bg2);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 10px 16px;
+    transition: border-color 0.2s;
+  }
+  .search-box:focus-within { border-color: var(--amber); }
+  .search-icon { font-size: 14px; color: var(--text3); }
+  .search-input {
+    background: none;
+    border: none;
+    outline: none;
+    font-family: 'IBM Plex Sans', sans-serif;
+    font-size: 14px;
+    color: var(--text);
+    flex: 1;
+  }
+  .search-input::placeholder { color: var(--text3); }
+  .search-kbd {
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 10px;
+    color: var(--text3);
+    background: var(--bg3);
+    border: 1px solid var(--border);
+    padding: 2px 6px;
+    border-radius: 4px;
+  }
+
+  /* LEGEND */
+  .legend {
+    display: flex;
+    gap: 16px;
+    flex-wrap: wrap;
+    margin-bottom: 32px;
+  }
+  .legend-item {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 12px;
+    color: var(--text3);
+  }
+  .legend-dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+  }
+
+  .no-results {
+    padding: 60px 20px;
+    text-align: center;
+    color: var(--text3);
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 14px;
+  }
+
+  /* RESPONSIVE */
+  @media (max-width: 900px) {
+    #sidebar { display: none; }
+    #main { padding: 24px 20px; max-width: 100vw; }
+    .page-title { font-size: 36px; }
+    .params-grid { grid-template-columns: 1fr; }
+    .tradeoff-grid { grid-template-columns: 1fr; }
+  }
+
+  /* SCROLLBAR for main */
+  #main::-webkit-scrollbar { width: 6px; }
+  #main::-webkit-scrollbar-track { background: transparent; }
+  #main::-webkit-scrollbar-thumb { background: var(--border2); border-radius: 3px; }
+
+  .impact-bar.complexity { background: linear-gradient(90deg, var(--pink), #ff8fab); }
+  .impact-bar.variance  { background: linear-gradient(90deg, var(--blue), #7eb8ff); }
+  .impact-bar.speed     { background: linear-gradient(90deg, var(--green), #a0f0bf); }
+  .impact-bar.bias      { background: linear-gradient(90deg, var(--amber), var(--amber2)); }
+
+  .expand-all-btn {
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 11px;
+    color: var(--text3);
+    background: var(--surface);
+    border: 1px solid var(--border);
+    padding: 6px 14px;
+    border-radius: 6px;
+    cursor: pointer;
+    margin-left: auto;
+    transition: all 0.2s;
+  }
+  .expand-all-btn:hover { color: var(--text); border-color: var(--border2); }
+</style>
+</head>
+<body>
+
+<nav id="sidebar">
+  <div class="sidebar-header">
+    <div class="sidebar-logo">Hyperparameter<br><span>Tuning</span> Reference</div>
+    <div class="sidebar-subtitle">sklearn · supervised · unsupervised</div>
+  </div>
+
+  <div class="sidebar-section">
+    <div class="sidebar-section-label">Supervised</div>
+    <a class="nav-item" href="#linear-regression" onclick="highlight(this)">
+      <div class="nav-dot" style="background:#5dde8a"></div>
+      <span class="nav-label">Linear Regression</span>
+      <span class="nav-badge">3</span>
+    </a>
+    <a class="nav-item" href="#ridge-lasso" onclick="highlight(this)">
+      <div class="nav-dot" style="background:#5dde8a"></div>
+      <span class="nav-label">Ridge / Lasso</span>
+      <span class="nav-badge">4</span>
+    </a>
+    <a class="nav-item" href="#logistic-regression" onclick="highlight(this)">
+      <div class="nav-dot" style="background:#4d9fff"></div>
+      <span class="nav-label">Logistic Regression</span>
+      <span class="nav-badge">5</span>
+    </a>
+    <a class="nav-item" href="#decision-tree" onclick="highlight(this)">
+      <div class="nav-dot" style="background:#f5a623"></div>
+      <span class="nav-label">Decision Tree</span>
+      <span class="nav-badge">6</span>
+    </a>
+    <a class="nav-item" href="#random-forest" onclick="highlight(this)">
+      <div class="nav-dot" style="background:#f5a623"></div>
+      <span class="nav-label">Random Forest</span>
+      <span class="nav-badge">7</span>
+    </a>
+    <a class="nav-item" href="#gradient-boosting" onclick="highlight(this)">
+      <div class="nav-dot" style="background:#ff6b8a"></div>
+      <span class="nav-label">Gradient Boosting</span>
+      <span class="nav-badge">6</span>
+    </a>
+    <a class="nav-item" href="#svm" onclick="highlight(this)">
+      <div class="nav-dot" style="background:#ff6b8a"></div>
+      <span class="nav-label">SVM / SVR</span>
+      <span class="nav-badge">5</span>
+    </a>
+    <a class="nav-item" href="#knn" onclick="highlight(this)">
+      <div class="nav-dot" style="background:#4d9fff"></div>
+      <span class="nav-label">K-Nearest Neighbors</span>
+      <span class="nav-badge">4</span>
+    </a>
+    <a class="nav-item" href="#mlp" onclick="highlight(this)">
+      <div class="nav-dot" style="background:#b48fff"></div>
+      <span class="nav-label">Neural Network (MLP)</span>
+      <span class="nav-badge">7</span>
+    </a>
+    <a class="nav-item" href="#naive-bayes" onclick="highlight(this)">
+      <div class="nav-dot" style="background:#4d9fff"></div>
+      <span class="nav-label">Naive Bayes</span>
+      <span class="nav-badge">3</span>
+    </a>
+  </div>
+
+  <div class="sidebar-section">
+    <div class="sidebar-section-label">Unsupervised</div>
+    <a class="nav-item" href="#kmeans" onclick="highlight(this)">
+      <div class="nav-dot" style="background:#00d4b8"></div>
+      <span class="nav-label">K-Means</span>
+      <span class="nav-badge">5</span>
+    </a>
+    <a class="nav-item" href="#dbscan" onclick="highlight(this)">
+      <div class="nav-dot" style="background:#00d4b8"></div>
+      <span class="nav-label">DBSCAN</span>
+      <span class="nav-badge">4</span>
+    </a>
+    <a class="nav-item" href="#hierarchical" onclick="highlight(this)">
+      <div class="nav-dot" style="background:#00d4b8"></div>
+      <span class="nav-label">Hierarchical Clustering</span>
+      <span class="nav-badge">3</span>
+    </a>
+    <a class="nav-item" href="#pca" onclick="highlight(this)">
+      <div class="nav-dot" style="background:#ff6b8a"></div>
+      <span class="nav-label">PCA</span>
+      <span class="nav-badge">4</span>
+    </a>
+    <a class="nav-item" href="#tsne" onclick="highlight(this)">
+      <div class="nav-dot" style="background:#ff6b8a"></div>
+      <span class="nav-label">t-SNE</span>
+      <span class="nav-badge">5</span>
+    </a>
+    <a class="nav-item" href="#gmm" onclick="highlight(this)">
+      <div class="nav-dot" style="background:#00d4b8"></div>
+      <span class="nav-label">Gaussian Mixture</span>
+      <span class="nav-badge">4</span>
+    </a>
+    <a class="nav-item" href="#isolation-forest" onclick="highlight(this)">
+      <div class="nav-dot" style="background:#ff6b8a"></div>
+      <span class="nav-label">Isolation Forest</span>
+      <span class="nav-badge">4</span>
+    </a>
+  </div>
+</nav>
+
+<main id="main">
+
+  <div class="search-wrap">
+    <div class="search-box">
+      <span class="search-icon">⌕</span>
+      <input class="search-input" id="searchInput" type="text" placeholder="Search models or hyperparameters…" oninput="filterCards()">
+      <span class="search-kbd">⌘K</span>
+    </div>
+  </div>
+
+  <div class="page-hero">
+    <div class="page-tag">// sklearn hyperparameter reference</div>
+    <h1 class="page-title">Hyperparameter<br><em>Tuning</em> Guide</h1>
+    <p class="page-desc">A comprehensive reference for every major supervised and unsupervised ML model in scikit-learn — covering parameter definitions, their impact on bias/variance/speed, and practical tuning advice.</p>
+    <div class="stats-row">
+      <div class="stat-box">
+        <div class="stat-num">17</div>
+        <div class="stat-lbl">Models<br>covered</div>
+      </div>
+      <div class="stat-box">
+        <div class="stat-num">80+</div>
+        <div class="stat-lbl">Hyperparameters<br>explained</div>
+      </div>
+      <div class="stat-box">
+        <div class="stat-num">2</div>
+        <div class="stat-lbl">Learning<br>paradigms</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="legend">
+    <div class="legend-item"><div class="legend-dot" style="background:#4d9fff"></div> Classifier</div>
+    <div class="legend-item"><div class="legend-dot" style="background:#5dde8a"></div> Regressor</div>
+    <div class="legend-item"><div class="legend-dot" style="background:#f5a623"></div> Both</div>
+    <div class="legend-item"><div class="legend-dot" style="background:#00d4b8"></div> Clustering</div>
+    <div class="legend-item"><div class="legend-dot" style="background:#ff6b8a"></div> Dimensionality</div>
+  </div>
+
+  <div id="cards-container">
+
+  <!-- ═══════════════════════════════════ SUPERVISED ═══════════════════════════════════ -->
+
+  <div class="section-header" id="sup-section">
+    <div class="section-icon supervised">📈</div>
+    <div class="section-title-wrap">
+      <div class="section-category">Part I</div>
+      <div class="section-title">Supervised Learning</div>
+    </div>
+    <button class="expand-all-btn" onclick="expandAll('supervised')">Expand all</button>
+  </div>
+
+  <!-- LINEAR REGRESSION -->
+  <div class="model-card" id="linear-regression" data-category="supervised" data-search="linear regression fit_intercept normalize copy_X">
+    <div class="model-header" onclick="toggle(this)">
+      <span class="model-badge badge-reg">REG</span>
+      <div class="model-info">
+        <div class="model-name">Linear Regression <span class="model-sklearn">LinearRegression()</span></div>
+        <div class="model-desc">Fits a linear model to minimize residual sum of squares. Simple, interpretable, and no regularization by default — the baseline for regression tasks.</div>
+        <div class="model-meta">
+          <span class="meta-tag">continuous output</span><span class="meta-tag">low variance</span><span class="meta-tag">high bias risk</span>
+        </div>
+      </div>
+      <div class="expand-btn">▾</div>
+    </div>
+    <div class="model-body">
+      <div class="params-grid">
+        <div class="param-card">
+          <div class="param-top"><span class="param-name">fit_intercept</span><span class="param-default">True</span></div>
+          <div class="param-type">bool</div>
+          <div class="param-def">Whether to calculate the intercept (bias term) for the model. If False, the regression line is forced through the origin.</div>
+          <div class="param-impact-label">▸ impact on</div>
+          <div class="impact-row"><span class="impact-key">bias</span><div class="impact-bar-wrap"><div class="impact-bar bias" style="width:60%"></div></div><span class="impact-val">High</span></div>
+          <div class="impact-row"><span class="impact-key">variance</span><div class="impact-bar-wrap"><div class="impact-bar variance" style="width:15%"></div></div><span class="impact-val">Low</span></div>
+          <div class="param-tip"><strong>Tip:</strong> Only set to False when you're certain your data is already centered or the true intercept is zero. Otherwise leave as True.</div>
+        </div>
+        <div class="param-card">
+          <div class="param-top"><span class="param-name">copy_X</span><span class="param-default">True</span></div>
+          <div class="param-type">bool</div>
+          <div class="param-def">If True, X will be copied before fitting. Set False only to save memory on large datasets when mutation of input is acceptable.</div>
+          <div class="param-impact-label">▸ impact on</div>
+          <div class="impact-row"><span class="impact-key">speed</span><div class="impact-bar-wrap"><div class="impact-bar speed" style="width:20%"></div></div><span class="impact-val">Low</span></div>
+          <div class="param-tip"><strong>Tip:</strong> Memory optimization only. Has no effect on model accuracy.</div>
+        </div>
+        <div class="param-card">
+          <div class="param-top"><span class="param-name">n_jobs</span><span class="param-default">None</span></div>
+          <div class="param-type">int or None</div>
+          <div class="param-def">Number of CPU jobs to use for computation. -1 means use all processors. Primarily useful when targeting multiple response variables (multi-output regression).</div>
+          <div class="param-impact-label">▸ impact on</div>
+          <div class="impact-row"><span class="impact-key">speed</span><div class="impact-bar-wrap"><div class="impact-bar speed" style="width:70%"></div></div><span class="impact-val">High</span></div>
+          <div class="param-range"><div class="range-label">common values</div><div class="range-values"><span class="range-val">None</span><span class="range-val">-1</span><span class="range-val">2</span><span class="range-val">4</span></div></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- RIDGE / LASSO -->
+  <div class="model-card" id="ridge-lasso" data-category="supervised" data-search="ridge lasso elasticnet alpha l1 l2 regularization">
+    <div class="model-header" onclick="toggle(this)">
+      <span class="model-badge badge-reg">REG</span>
+      <div class="model-info">
+        <div class="model-name">Ridge / Lasso / ElasticNet <span class="model-sklearn">Ridge · Lasso · ElasticNet</span></div>
+        <div class="model-desc">Regularized linear models. Ridge (L2) shrinks coefficients uniformly; Lasso (L1) produces sparse solutions; ElasticNet combines both penalties.</div>
+        <div class="model-meta"><span class="meta-tag">regularization</span><span class="meta-tag">feature selection (Lasso)</span><span class="meta-tag">overfitting prevention</span></div>
+      </div>
+      <div class="expand-btn">▾</div>
+    </div>
+    <div class="model-body">
+      <div class="params-grid">
+        <div class="param-card">
+          <div class="param-top"><span class="param-name">alpha</span><span class="param-default">1.0</span></div>
+          <div class="param-type">float ≥ 0</div>
+          <div class="param-def">Regularization strength. Larger values increase the penalty on coefficients, forcing them toward zero. α = 0 is equivalent to ordinary Linear Regression.</div>
+          <div class="param-impact-label">▸ impact on</div>
+          <div class="impact-row"><span class="impact-key">bias ↑</span><div class="impact-bar-wrap"><div class="impact-bar bias" style="width:80%"></div></div><span class="impact-val">High↑</span></div>
+          <div class="impact-row"><span class="impact-key">variance ↓</span><div class="impact-bar-wrap"><div class="impact-bar variance" style="width:80%"></div></div><span class="impact-val">High↓</span></div>
+          <div class="param-range"><div class="range-label">tuning range</div><div class="range-values"><span class="range-val">0.001</span><span class="range-val">0.01</span><span class="range-val highlight">0.1–10</span><span class="range-val">100</span><span class="range-val">1000</span></div></div>
+          <div class="param-tip"><strong>Tip:</strong> Use RidgeCV or LassoCV for automatic cross-validated selection of alpha.</div>
+        </div>
+        <div class="param-card">
+          <div class="param-top"><span class="param-name">l1_ratio</span><span class="param-default">0.5</span></div>
+          <div class="param-type">float [0, 1] — ElasticNet only</div>
+          <div class="param-def">Mix ratio between L1 and L2 penalties. l1_ratio = 0 is pure Ridge; l1_ratio = 1 is pure Lasso. Values between promote both sparsity and stability.</div>
+          <div class="param-impact-label">▸ impact on</div>
+          <div class="impact-row"><span class="impact-key">sparsity</span><div class="impact-bar-wrap"><div class="impact-bar bias" style="width:75%"></div></div><span class="impact-val">High</span></div>
+          <div class="param-range"><div class="range-label">common values</div><div class="range-values"><span class="range-val">0.1</span><span class="range-val highlight">0.5</span><span class="range-val">0.7</span><span class="range-val">0.9</span><span class="range-val">1.0</span></div></div>
+          <div class="param-tip"><strong>Tip:</strong> Values of 0.1, 0.5, 0.7, 0.9, 0.95, 0.99, 1 are recommended by sklearn docs for grid search.</div>
+        </div>
+        <div class="param-card">
+          <div class="param-top"><span class="param-name">max_iter</span><span class="param-default">1000</span></div>
+          <div class="param-type">int</div>
+          <div class="param-def">Maximum number of iterations for the solver. If convergence is not reached, sklearn warns. Relevant for Lasso/ElasticNet which use coordinate descent.</div>
+          <div class="param-impact-label">▸ impact on</div>
+          <div class="impact-row"><span class="impact-key">speed</span><div class="impact-bar-wrap"><div class="impact-bar speed" style="width:50%"></div></div><span class="impact-val">Med</span></div>
+          <div class="param-tip"><strong>Tip:</strong> Increase if you see ConvergenceWarning. Often 5000–10000 is enough for large datasets.</div>
+        </div>
+        <div class="param-card">
+          <div class="param-top"><span class="param-name">fit_intercept</span><span class="param-default">True</span></div>
+          <div class="param-type">bool</div>
+          <div class="param-def">Whether to estimate the intercept. If False, all regularization is applied equally. Center your data if disabling this.</div>
+          <div class="param-impact-label">▸ impact on</div>
+          <div class="impact-row"><span class="impact-key">bias</span><div class="impact-bar-wrap"><div class="impact-bar bias" style="width:50%"></div></div><span class="impact-val">Med</span></div>
+          <div class="param-tip"><strong>Note:</strong> The intercept is NOT penalized regardless of the regularization type.</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- LOGISTIC REGRESSION -->
+  <div class="model-card" id="logistic-regression" data-category="supervised" data-search="logistic regression C penalty solver l1 l2 max_iter">
+    <div class="model-header" onclick="toggle(this)">
+      <span class="model-badge badge-clf">CLF</span>
+      <div class="model-info">
+        <div class="model-name">Logistic Regression <span class="model-sklearn">LogisticRegression()</span></div>
+        <div class="model-desc">Probabilistic linear classifier using the logistic function. Supports L1, L2, and elastic-net regularization. Strong baseline for binary and multi-class classification.</div>
+        <div class="model-meta"><span class="meta-tag">binary & multiclass</span><span class="meta-tag">probabilistic</span><span class="meta-tag">linear boundary</span></div>
+      </div>
+      <div class="expand-btn">▾</div>
+    </div>
+    <div class="model-body">
+      <div class="params-grid">
+        <div class="param-card">
+          <div class="param-top"><span class="param-name">C</span><span class="param-default">1.0</span></div>
+          <div class="param-type">float > 0</div>
+          <div class="param-def">Inverse of regularization strength — smaller C means stronger regularization. Unlike alpha in Ridge/Lasso, here smaller = more penalized. C = 1/alpha.</div>
+          <div class="param-impact-label">▸ impact on</div>
+          <div class="impact-row"><span class="impact-key">bias ↑</span><div class="impact-bar-wrap"><div class="impact-bar bias" style="width:70%"></div></div><span class="impact-val">High↑</span></div>
+          <div class="impact-row"><span class="impact-key">variance ↓</span><div class="impact-bar-wrap"><div class="impact-bar variance" style="width:70%"></div></div><span class="impact-val">High↓</span></div>
+          <div class="param-range"><div class="range-label">tuning range</div><div class="range-values"><span class="range-val">0.001</span><span class="range-val">0.01</span><span class="range-val highlight">0.1</span><span class="range-val highlight">1.0</span><span class="range-val">10</span><span class="range-val">100</span></div></div>
+          <div class="param-tip"><strong>Tip:</strong> Use LogisticRegressionCV to automatically select C via cross-validation.</div>
+        </div>
+        <div class="param-card">
+          <div class="param-top"><span class="param-name">penalty</span><span class="param-default">'l2'</span></div>
+          <div class="param-type">{'l1', 'l2', 'elasticnet', None}</div>
+          <div class="param-def">Specifies the norm used in penalization. 'l1' produces sparse models (feature selection); 'l2' is stable and differentiable; None disables regularization entirely.</div>
+          <div class="param-range"><div class="range-label">options</div><div class="range-values"><span class="range-val">None</span><span class="range-val highlight">l2</span><span class="range-val">l1</span><span class="range-val">elasticnet</span></div></div>
+          <div class="param-tip"><strong>Note:</strong> Not all solvers support all penalties. 'l1' needs liblinear or saga; 'elasticnet' needs saga.</div>
+        </div>
+        <div class="param-card">
+          <div class="param-top"><span class="param-name">solver</span><span class="param-default">'lbfgs'</span></div>
+          <div class="param-type">{'lbfgs', 'newton-cg', 'liblinear', 'saga', 'newton-cholesky'}</div>
+          <div class="param-def">Algorithm for the optimization problem. 'lbfgs' is good for multiclass and small datasets. 'saga' is fast for large datasets. 'liblinear' is best for small, binary problems.</div>
+          <div class="param-range"><div class="range-label">recommended</div><div class="range-values"><span class="range-val highlight">lbfgs</span><span class="range-val">saga</span><span class="range-val">liblinear</span></div></div>
+          <div class="param-tip"><strong>Tip:</strong> For large datasets use 'saga' with penalty='l1' for sparse solutions. For multiclass use 'lbfgs'.</div>
+        </div>
+        <div class="param-card">
+          <div class="param-top"><span class="param-name">max_iter</span><span class="param-default">100</span></div>
+          <div class="param-type">int</div>
+          <div class="param-def">Maximum iterations for the solver to converge. If ConvergenceWarning appears, increase this value or scale your features with StandardScaler.</div>
+          <div class="param-impact-label">▸ impact on</div>
+          <div class="impact-row"><span class="impact-key">speed</span><div class="impact-bar-wrap"><div class="impact-bar speed" style="width:55%"></div></div><span class="impact-val">Med</span></div>
+          <div class="param-range"><div class="range-label">common values</div><div class="range-values"><span class="range-val">100</span><span class="range-val highlight">1000</span><span class="range-val">5000</span></div></div>
+        </div>
+        <div class="param-card">
+          <div class="param-top"><span class="param-name">class_weight</span><span class="param-default">None</span></div>
+          <div class="param-type">dict or 'balanced'</div>
+          <div class="param-def">Adjusts weights inversely proportional to class frequencies. Use 'balanced' when classes are imbalanced to prevent the model from ignoring the minority class.</div>
+          <div class="param-range"><div class="range-label">options</div><div class="range-values"><span class="range-val">None</span><span class="range-val highlight">balanced</span><span class="range-val">{0:1, 1:3}</span></div></div>
+          <div class="param-tip"><strong>Tip:</strong> Always use 'balanced' or manual weights when your dataset has class imbalance (e.g. fraud detection, medical diagnosis).</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- DECISION TREE -->
+  <div class="model-card" id="decision-tree" data-category="supervised" data-search="decision tree max_depth min_samples_split criterion gini entropy">
+    <div class="model-header" onclick="toggle(this)">
+      <span class="model-badge badge-both">CLF/REG</span>
+      <div class="model-info">
+        <div class="model-name">Decision Tree <span class="model-sklearn">DecisionTreeClassifier · DecisionTreeRegressor</span></div>
+        <div class="model-desc">Non-parametric supervised model that partitions feature space into axis-aligned regions. Highly interpretable but prone to overfitting without proper regularization.</div>
+        <div class="model-meta"><span class="meta-tag">interpretable</span><span class="meta-tag">non-parametric</span><span class="meta-tag">no scaling needed</span></div>
+      </div>
+      <div class="expand-btn">▾</div>
+    </div>
+    <div class="model-body">
+      <div class="params-grid">
+        <div class="param-card">
+          <div class="param-top"><span class="param-name">max_depth</span><span class="param-default">None</span></div>
+          <div class="param-type">int or None</div>
+          <div class="param-def">Maximum depth of the tree. None means nodes expand until all leaves are pure or contain fewer than min_samples_split samples. Deeper trees = more complex model.</div>
+          <div class="param-impact-label">▸ impact on</div>
+          <div class="impact-row"><span class="impact-key">complexity</span><div class="impact-bar-wrap"><div class="impact-bar complexity" style="width:90%"></div></div><span class="impact-val">V.High</span></div>
+          <div class="impact-row"><span class="impact-key">overfitting</span><div class="impact-bar-wrap"><div class="impact-bar variance" style="width:90%"></div></div><span class="impact-val">V.High</span></div>
+          <div class="param-range"><div class="range-label">tuning range</div><div class="range-values"><span class="range-val">2</span><span class="range-val">3</span><span class="range-val highlight">5–10</span><span class="range-val">15</span><span class="range-val">None</span></div></div>
+          <div class="param-tip"><strong>The #1 hyperparameter.</strong> Always constrain max_depth when not using ensembles. Values of 3–7 balance fit and generalization.</div>
+        </div>
+        <div class="param-card">
+          <div class="param-top"><span class="param-name">min_samples_split</span><span class="param-default">2</span></div>
+          <div class="param-type">int or float</div>
+          <div class="param-def">Minimum samples required to split an internal node. Higher values prevent the tree from learning overly specific patterns. Float = fraction of total samples.</div>
+          <div class="param-impact-label">▸ impact on</div>
+          <div class="impact-row"><span class="impact-key">variance ↓</span><div class="impact-bar-wrap"><div class="impact-bar variance" style="width:65%"></div></div><span class="impact-val">High↓</span></div>
+          <div class="param-range"><div class="range-label">tuning range</div><div class="range-values"><span class="range-val">2</span><span class="range-val highlight">5</span><span class="range-val">10</span><span class="range-val">20</span><span class="range-val">0.01</span><span class="range-val">0.05</span></div></div>
+        </div>
+        <div class="param-card">
+          <div class="param-top"><span class="param-name">min_samples_leaf</span><span class="param-default">1</span></div>
+          <div class="param-type">int or float</div>
+          <div class="param-def">Minimum samples required to be at a leaf node. This prevents the tree from creating leaf nodes with very few samples, which often represent noise.</div>
+          <div class="param-impact-label">▸ impact on</div>
+          <div class="impact-row"><span class="impact-key">variance ↓</span><div class="impact-bar-wrap"><div class="impact-bar variance" style="width:70%"></div></div><span class="impact-val">High↓</span></div>
+          <div class="impact-row"><span class="impact-key">bias ↑</span><div class="impact-bar-wrap"><div class="impact-bar bias" style="width:40%"></div></div><span class="impact-val">Med↑</span></div>
+          <div class="param-range"><div class="range-label">tuning range</div><div class="range-values"><span class="range-val">1</span><span class="range-val highlight">2–5</span><span class="range-val">10</span><span class="range-val">0.01</span></div></div>
+          <div class="param-tip"><strong>Tip:</strong> Combined with max_depth, this is the most effective regularization for trees. Start with 1 and increase.</div>
+        </div>
+        <div class="param-card">
+          <div class="param-top"><span class="param-name">criterion</span><span class="param-default">'gini'</span></div>
+          <div class="param-type">{'gini', 'entropy', 'log_loss'} — Classifier<br>{'squared_error', 'friedman_mse', 'absolute_error', 'poisson'} — Regressor</div>
+          <div class="param-def">Function to measure split quality. 'gini' measures impurity; 'entropy' measures information gain. In practice, both produce similar trees — entropy is slightly slower.</div>
+          <div class="param-range"><div class="range-label">options</div><div class="range-values"><span class="range-val highlight">gini</span><span class="range-val">entropy</span><span class="range-val">log_loss</span></div></div>
+          <div class="param-tip"><strong>Tip:</strong> The choice rarely makes a meaningful difference in practice. Gini is slightly faster computationally.</div>
+        </div>
+        <div class="param-card">
+          <div class="param-top"><span class="param-name">max_features</span><span class="param-default">None</span></div>
+          <div class="param-type">int, float, 'sqrt', 'log2', None</div>
+          <div class="param-def">Number of features to consider when looking for the best split. Reducing this adds randomness and prevents dominance of correlated features. Critical for Random Forests.</div>
+          <div class="param-range"><div class="range-label">common values</div><div class="range-values"><span class="range-val highlight">sqrt</span><span class="range-val">log2</span><span class="range-val">0.5</span><span class="range-val">None</span></div></div>
+        </div>
+        <div class="param-card">
+          <div class="param-top"><span class="param-name">max_leaf_nodes</span><span class="param-default">None</span></div>
+          <div class="param-type">int or None</div>
+          <div class="param-def">Grow tree with at most this many leaf nodes in best-first fashion. An alternative to max_depth — gives direct control over tree size in terms of leaves.</div>
+          <div class="param-impact-label">▸ impact on</div>
+          <div class="impact-row"><span class="impact-key">complexity</span><div class="impact-bar-wrap"><div class="impact-bar complexity" style="width:70%"></div></div><span class="impact-val">High</span></div>
+          <div class="param-range"><div class="range-label">tuning range</div><div class="range-values"><span class="range-val">5</span><span class="range-val">10</span><span class="range-val highlight">20–50</span><span class="range-val">None</span></div></div>
+        </div>
+      </div>
+      <div class="tradeoff-box">
+        <div class="tradeoff-title">⚖ Bias–Variance Tradeoff</div>
+        <div class="tradeoff-grid">
+          <div>
+            <div class="tradeoff-col-label">↓ Low values (simple tree)</div>
+            <div class="tradeoff-item low">High bias, low variance</div>
+            <div class="tradeoff-item low">Underfits training data</div>
+            <div class="tradeoff-item low">Better generalization on noisy data</div>
+          </div>
+          <div>
+            <div class="tradeoff-col-label">↑ High values (complex tree)</div>
+            <div class="tradeoff-item high">Low bias, high variance</div>
+            <div class="tradeoff-item high">Overfits training data</div>
+            <div class="tradeoff-item high">Memorizes noise and outliers</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- RANDOM FOREST -->
+  <div class="model-card" id="random-forest" data-category="supervised" data-search="random forest n_estimators max_depth max_features min_samples bootstrap">
+    <div class="model-header" onclick="toggle(this)">
+      <span class="model-badge badge-both">CLF/REG</span>
+      <div class="model-info">
+        <div class="model-name">Random Forest <span class="model-sklearn">RandomForestClassifier · RandomForestRegressor</span></div>
+        <div class="model-desc">Ensemble of randomized decision trees using bagging. Reduces variance dramatically over a single tree. One of the best off-the-shelf ML methods with relatively few tuning needs.</div>
+        <div class="model-meta"><span class="meta-tag">ensemble</span><span class="meta-tag">bagging</span><span class="meta-tag">feature importance</span><span class="meta-tag">parallel</span></div>
+      </div>
+      <div class="expand-btn">▾</div>
+    </div>
+    <div class="model-body">
+      <div class="params-grid">
+        <div class="param-card">
+          <div class="param-top"><span class="param-name">n_estimators</span><span class="param-default">100</span></div>
+          <div class="param-type">int</div>
+          <div class="param-def">Number of trees in the forest. More trees = better performance up to a point of diminishing returns, but linearly increases computation. Unlike most hyperparameters, more is generally better.</div>
+          <div class="param-impact-label">▸ impact on</div>
+          <div class="impact-row"><span class="impact-key">variance ↓</span><div class="impact-bar-wrap"><div class="impact-bar variance" style="width:75%"></div></div><span class="impact-val">High↓</span></div>
+          <div class="impact-row"><span class="impact-key">speed ↓</span><div class="impact-bar-wrap"><div class="impact-bar speed" style="width:80%"></div></div><span class="impact-val">High↓</span></div>
+          <div class="param-range"><div class="range-label">tuning range</div><div class="range-values"><span class="range-val">10</span><span class="range-val">50</span><span class="range-val highlight">100–500</span><span class="range-val">1000</span></div></div>
+          <div class="param-tip"><strong>Tip:</strong> Start with 100. Plot OOB error vs n_estimators to find the "elbow." Going beyond 500 rarely helps.</div>
+        </div>
+        <div class="param-card">
+          <div class="param-top"><span class="param-name">max_features</span><span class="param-default">'sqrt'</span></div>
+          <div class="param-type">'sqrt', 'log2', int, float</div>
+          <div class="param-def">Number of features to sample at each split. This is the key randomization parameter that makes trees in the forest uncorrelated. 'sqrt' is optimal for classification; 1/3 of features for regression.</div>
+          <div class="param-impact-label">▸ impact on</div>
+          <div class="impact-row"><span class="impact-key">diversity</span><div class="impact-bar-wrap"><div class="impact-bar variance" style="width:85%"></div></div><span class="impact-val">V.High</span></div>
+          <div class="impact-row"><span class="impact-key">bias ↑</span><div class="impact-bar-wrap"><div class="impact-bar bias" style="width:40%"></div></div><span class="impact-val">Med↑</span></div>
+          <div class="param-range"><div class="range-label">recommended</div><div class="range-values"><span class="range-val highlight">sqrt (clf)</span><span class="range-val highlight">0.33 (reg)</span><span class="range-val">log2</span><span class="range-val">None</span></div></div>
+          <div class="param-tip"><strong>Tip:</strong> If features are correlated, try reducing max_features further (e.g. 0.2) to increase diversity.</div>
+        </div>
+        <div class="param-card">
+          <div class="param-top"><span class="param-name">max_depth</span><span class="param-default">None</span></div>
+          <div class="param-type">int or None</div>
+          <div class="param-def">Max depth of each tree. In forests, trees are typically grown deep (None) since bagging reduces variance. Shallow trees can reduce memory use but may hurt accuracy.</div>
+          <div class="param-impact-label">▸ impact on</div>
+          <div class="impact-row"><span class="impact-key">complexity</span><div class="impact-bar-wrap"><div class="impact-bar complexity" style="width:65%"></div></div><span class="impact-val">Med</span></div>
+          <div class="param-range"><div class="range-label">tuning range</div><div class="range-values"><span class="range-val">5</span><span class="range-val">10</span><span class="range-val">20</span><span class="range-val highlight">None</span></div></div>
+        </div>
+        <div class="param-card">
+          <div class="param-top"><span class="param-name">min_samples_leaf</span><span class="param-default">1</span></div>
+          <div class="param-type">int or float</div>
+          <div class="param-def">Minimum samples at leaf nodes. Increasing this smooths the model and acts as regularization for the ensemble. Especially useful for regression tasks to reduce overfitting.</div>
+          <div class="param-impact-label">▸ impact on</div>
+          <div class="impact-row"><span class="impact-key">variance ↓</span><div class="impact-bar-wrap"><div class="impact-bar variance" style="width:55%"></div></div><span class="impact-val">Med↓</span></div>
+          <div class="param-range"><div class="range-label">tuning range</div><div class="range-values"><span class="range-val highlight">1</span><span class="range-val">2</span><span class="range-val">4</span><span class="range-val">8</span></div></div>
+        </div>
+        <div class="param-card">
+          <div class="param-top"><span class="param-name">bootstrap</span><span class="param-default">True</span></div>
+          <div class="param-type">bool</div>
+          <div class="param-def">Whether to use bootstrap samples when building trees. If False, the whole dataset is used. Bootstrapping introduces diversity between trees and enables out-of-bag (OOB) error estimation.</div>
+          <div class="param-range"><div class="range-label">options</div><div class="range-values"><span class="range-val highlight">True</span><span class="range-val">False</span></div></div>
+          <div class="param-tip"><strong>Tip:</strong> Keep True. Set oob_score=True alongside bootstrap=True to get a free validation score.</div>
+        </div>
+        <div class="param-card">
+          <div class="param-top"><span class="param-name">oob_score</span><span class="param-default">False</span></div>
+          <div class="param-type">bool</div>
+          <div class="param-def">Use out-of-bag samples to estimate generalization accuracy. Provides a free cross-validation estimate without extra compute — each sample is OOB for ~37% of trees.</div>
+          <div class="param-range"><div class="range-label">options</div><div class="range-values"><span class="range-val">False</span><span class="range-val highlight">True</span></div></div>
+          <div class="param-tip"><strong>Always enable</strong> when bootstrap=True for a free quality estimate.</div>
+        </div>
+        <div class="param-card">
+          <div class="param-top"><span class="param-name">class_weight</span><span class="param-default">None</span></div>
+          <div class="param-type">dict, 'balanced', 'balanced_subsample'</div>
+          <div class="param-def">'balanced_subsample' computes weights on the bootstrap sample rather than the whole dataset. Useful for imbalanced classification with forests.</div>
+          <div class="param-range"><div class="range-label">options</div><div class="range-values"><span class="range-val">None</span><span class="range-val">balanced</span><span class="range-val highlight">balanced_subsample</span></div></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- GRADIENT BOOSTING -->
+  <div class="model-card" id="gradient-boosting" data-category="supervised" data-search="gradient boosting n_estimators learning_rate max_depth subsample GBM">
+    <div class="model-header" onclick="toggle(this)">
+      <span class="model-badge badge-both">CLF/REG</span>
+      <div class="model-info">
+        <div class="model-name">Gradient Boosting <span class="model-sklearn">GradientBoostingClassifier · GradientBoostingRegressor</span></div>
+        <div class="model-desc">Sequentially builds an ensemble where each tree corrects residuals of the previous. Very powerful but sensitive to hyperparameters. State-of-the-art on tabular data.</div>
+        <div class="model-meta"><span class="meta-tag">ensemble</span><span class="meta-tag">boosting</span><span class="meta-tag">sequential</span><span class="meta-tag">high performance</span></div>
+      </div>
+      <div class="expand-btn">▾</div>
+    </div>
+    <div class="model-body">
+      <div class="params-grid">
+        <div class="param-card">
+          <div class="param-top"><span class="param-name">n_estimators</span><span class="param-default">100</span></div>
+          <div class="param-type">int</div>
+          <div class="param-def">Number of boosting stages (trees). Unlike Random Forest, more trees CAN overfit in GBM if learning_rate is too high. Always tune together with learning_rate.</div>
+          <div class="param-impact-label">▸ impact on</div>
+          <div class="impact-row"><span class="impact-key">overfitting</span><div class="impact-bar-wrap"><div class="impact-bar complexity" style="width:70%"></div></div><span class="impact-val">High</span></div>
+          <div class="param-range"><div class="range-label">tuning range</div><div class="range-values"><span class="range-val">50</span><span class="range-val highlight">100–500</span><span class="range-val">1000</span><span class="range-val">5000</span></div></div>
+          <div class="param-tip"><strong>Rule of thumb:</strong> Decrease learning_rate by 10× → multiply n_estimators by 10×. Use early stopping to find optimal n_estimators.</div>
+        </div>
+        <div class="param-card">
+          <div class="param-top"><span class="param-name">learning_rate</span><span class="param-default">0.1</span></div>
+          <div class="param-type">float (0, 1]</div>
+          <div class="param-def">Shrinks the contribution of each tree. Lower learning rate requires more trees but usually generalizes better. This is the single most important GBM hyperparameter.</div>
+          <div class="param-impact-label">▸ impact on</div>
+          <div class="impact-row"><span class="impact-key">overfitting</span><div class="impact-bar-wrap"><div class="impact-bar complexity" style="width:85%"></div></div><span class="impact-val">V.High</span></div>
+          <div class="impact-row"><span class="impact-key">speed ↓</span><div class="impact-bar-wrap"><div class="impact-bar speed" style="width:80%"></div></div><span class="impact-val">High↓</span></div>
+          <div class="param-range"><div class="range-label">tuning range</div><div class="range-values"><span class="range-val">0.001</span><span class="range-val">0.01</span><span class="range-val highlight">0.05–0.1</span><span class="range-val">0.3</span></div></div>
+        </div>
+        <div class="param-card">
+          <div class="param-top"><span class="param-name">max_depth</span><span class="param-default">3</span></div>
+          <div class="param-type">int</div>
+          <div class="param-def">Max depth of individual regression trees. GBM trees are typically kept shallow (3–5) because boosting iteratively corrects errors — deep trees lead to fast overfitting.</div>
+          <div class="param-impact-label">▸ impact on</div>
+          <div class="impact-row"><span class="impact-key">complexity</span><div class="impact-bar-wrap"><div class="impact-bar complexity" style="width:80%"></div></div><span class="impact-val">V.High</span></div>
+          <div class="param-range"><div class="range-label">tuning range</div><div class="range-values"><span class="range-val highlight">3</span><span class="range-val">4</span><span class="range-val">5</span><span class="range-val">7</span></div></div>
+          <div class="param-tip"><strong>Unlike RF:</strong> Shallow trees (3–5) are preferred in GBM. Deeper trees rarely help and often hurt.</div>
+        </div>
+        <div class="param-card">
+          <div class="param-top"><span class="param-name">subsample</span><span class="param-default">1.0</span></div>
+          <div class="param-type">float (0, 1]</div>
+          <div class="param-def">Fraction of training samples used for fitting each tree. Values < 1 introduce stochasticity (Stochastic Gradient Boosting), which can reduce overfitting and improve speed.</div>
+          <div class="param-impact-label">▸ impact on</div>
+          <div class="impact-row"><span class="impact-key">variance ↓</span><div class="impact-bar-wrap"><div class="impact-bar variance" style="width:60%"></div></div><span class="impact-val">Med↓</span></div>
+          <div class="impact-row"><span class="impact-key">speed ↑</span><div class="impact-bar-wrap"><div class="impact-bar speed" style="width:65%"></div></div><span class="impact-val">High↑</span></div>
+          <div class="param-range"><div class="range-label">recommended</div><div class="range-values"><span class="range-val">0.5</span><span class="range-val highlight">0.7–0.8</span><span class="range-val">0.9</span><span class="range-val">1.0</span></div></div>
+        </div>
+        <div class="param-card">
+          <div class="param-top"><span class="param-name">min_samples_leaf</span><span class="param-default">1</span></div>
+          <div class="param-type">int or float</div>
+          <div class="param-def">Minimum samples in leaf nodes. One of the most effective regularization parameters in GBM alongside learning_rate and max_depth.</div>
+          <div class="param-impact-label">▸ impact on</div>
+          <div class="impact-row"><span class="impact-key">variance ↓</span><div class="impact-bar-wrap"><div class="impact-bar variance" style="width:60%"></div></div><span class="impact-val">Med↓</span></div>
+          <div class="param-range"><div class="range-label">tuning range</div><div class="range-values"><span class="range-val highlight">1</span><span class="range-val">3</span><span class="range-val">5</span><span class="range-val">10</span><span class="range-val">20</span></div></div>
+        </div>
+        <div class="param-card">
+          <div class="param-top"><span class="param-name">loss</span><span class="param-default">'log_loss'</span></div>
+          <div class="param-type">{'log_loss', 'exponential'} — Clf<br>{'squared_error', 'absolute_error', 'huber', 'quantile'} — Reg</div>
+          <div class="param-def">Loss function to be optimized. 'huber' and 'absolute_error' are robust to outliers in regression. 'exponential' corresponds to the AdaBoost algorithm.</div>
+          <div class="param-range"><div class="range-label">for regression (outliers)</div><div class="range-values"><span class="range-val">squared_error</span><span class="range-val highlight">huber</span><span class="range-val">absolute_error</span></div></div>
+          <div class="param-tip"><strong>Tip:</strong> Use 'huber' when your regression targets contain outliers.</div>
+        </div>
+      </div>
+      <div class="tradeoff-box">
+        <div class="tradeoff-title">⚖ GBM Tuning Strategy</div>
+        <div class="tradeoff-grid">
+          <div>
+            <div class="tradeoff-col-label">Step 1: fix trees & rate</div>
+            <div class="tradeoff-item low">Set learning_rate=0.1, n_estimators=500</div>
+            <div class="tradeoff-item low">Tune max_depth, min_samples_leaf, subsample</div>
+          </div>
+          <div>
+            <div class="tradeoff-col-label">Step 2: reduce rate & scale</div>
+            <div class="tradeoff-item high">Lower learning_rate (0.05, 0.01)</div>
+            <div class="tradeoff-item high">Multiply n_estimators proportionally</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- SVM -->
+  <div class="model-card" id="svm" data-category="supervised" data-search="SVM SVR SVC C kernel gamma degree rbf linear polynomial support vector">
+    <div class="model-header" onclick="toggle(this)">
+      <span class="model-badge badge-both">CLF/REG</span>
+      <div class="model-info">
+        <div class="model-name">Support Vector Machines <span class="model-sklearn">SVC · SVR · LinearSVC</span></div>
+        <div class="model-desc">Finds the maximum-margin hyperplane separating classes using the kernel trick. Very effective in high-dimensional spaces but sensitive to feature scaling and hyperparameter choice.</div>
+        <div class="model-meta"><span class="meta-tag">kernel trick</span><span class="meta-tag">margin maximization</span><span class="meta-tag">scale features!</span></div>
+      </div>
+      <div class="expand-btn">▾</div>
+    </div>
+    <div class="model-body">
+      <div class="params-grid">
+        <div class="param-card">
+          <div class="param-top"><span class="param-name">C</span><span class="param-default">1.0</span></div>
+          <div class="param-type">float > 0</div>
+          <div class="param-def">Regularization parameter. Trades off correct classification of training examples against maximizing the decision function margin. Low C = larger margin, more misclassifications allowed; High C = harder margin, potential overfitting.</div>
+          <div class="param-impact-label">▸ impact on</div>
+          <div class="impact-row"><span class="impact-key">margin size</span><div class="impact-bar-wrap"><div class="impact-bar bias" style="width:80%"></div></div><span class="impact-val">V.High</span></div>
+          <div class="impact-row"><span class="impact-key">overfitting</span><div class="impact-bar-wrap"><div class="impact-bar complexity" style="width:80%"></div></div><span class="impact-val">V.High</span></div>
+          <div class="param-range"><div class="range-label">tuning range (log scale)</div><div class="range-values"><span class="range-val">0.001</span><span class="range-val">0.01</span><span class="range-val highlight">0.1–10</span><span class="range-val">100</span><span class="range-val">1000</span></div></div>
+          <div class="param-tip"><strong>Always scale features</strong> before tuning C. The effective range of C depends entirely on feature scale.</div>
+        </div>
+        <div class="param-card">
+          <div class="param-top"><span class="param-name">kernel</span><span class="param-default">'rbf'</span></div>
+          <div class="param-type">{'linear', 'poly', 'rbf', 'sigmoid', callable}</div>
+          <div class="param-def">Specifies the kernel function. 'rbf' (Radial Basis Function) handles non-linear data and is the default. 'linear' is fast for high-dimensional sparse data. 'poly' captures polynomial interactions.</div>
+          <div class="param-range"><div class="range-label">use cases</div><div class="range-values"><span class="range-val">linear (text/sparse)</span><span class="range-val highlight">rbf (general)</span><span class="range-val">poly (features)</span></div></div>
+          <div class="param-tip"><strong>Tip:</strong> Start with 'rbf'. Only switch to 'linear' if you have &gt;50k samples or very high-dimensional sparse features (text).</div>
+        </div>
+        <div class="param-card">
+          <div class="param-top"><span class="param-name">gamma</span><span class="param-default">'scale'</span></div>
+          <div class="param-type">float or {'scale', 'auto'}</div>
+          <div class="param-def">Kernel coefficient for 'rbf', 'poly', 'sigmoid'. Controls the influence radius of each training example. High gamma = close reach (complex boundary); Low gamma = far reach (smoother boundary).</div>
+          <div class="param-impact-label">▸ impact on</div>
+          <div class="impact-row"><span class="impact-key">complexity</span><div class="impact-bar-wrap"><div class="impact-bar complexity" style="width:85%"></div></div><span class="impact-val">V.High</span></div>
+          <div class="param-range"><div class="range-label">tuning range</div><div class="range-values"><span class="range-val">0.0001</span><span class="range-val">0.001</span><span class="range-val highlight">0.01–1</span><span class="range-val">10</span><span class="range-val highlight">scale</span></div></div>
+          <div class="param-tip"><strong>Key interaction:</strong> C and gamma work together. High C + high gamma = very complex model. Tune as a 2D grid.</div>
+        </div>
+        <div class="param-card">
+          <div class="param-top"><span class="param-name">degree</span><span class="param-default">3</span></div>
+          <div class="param-type">int — poly kernel only</div>
+          <div class="param-def">Degree of the polynomial kernel function. Higher degree can fit more complex boundaries but increases computational cost and risk of overfitting exponentially.</div>
+          <div class="param-range"><div class="range-label">tuning range</div><div class="range-values"><span class="range-val">2</span><span class="range-val highlight">3</span><span class="range-val">4</span><span class="range-val">5</span></div></div>
+        </div>
+        <div class="param-card">
+          <div class="param-top"><span class="param-name">epsilon</span><span class="param-default">0.1</span></div>
+          <div class="param-type">float — SVR only</div>
+          <div class="param-def">Specifies the epsilon-tube within which no penalty is given for training errors. Larger epsilon = simpler model tolerating more deviation. Smaller epsilon = tighter fit.</div>
+          <div class="param-impact-label">▸ impact on</div>
+          <div class="impact-row"><span class="impact-key">complexity</span><div class="impact-bar-wrap"><div class="impact-bar complexity" style="width:65%"></div></div><span class="impact-val">High</span></div>
+          <div class="param-range"><div class="range-label">tuning range</div><div class="range-values"><span class="range-val">0.01</span><span class="range-val highlight">0.1</span><span class="range-val">0.5</span><span class="range-val">1.0</span></div></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- KNN -->
+  <div class="model-card" id="knn" data-category="supervised" data-search="KNN k nearest neighbors n_neighbors weights metric minkowski">
+    <div class="model-header" onclick="toggle(this)">
+      <span class="model-badge badge-both">CLF/REG</span>
+      <div class="model-info">
+        <div class="model-name">K-Nearest Neighbors <span class="model-sklearn">KNeighborsClassifier · KNeighborsRegressor</span></div>
+        <div class="model-desc">Non-parametric lazy learner — prediction is based on the K closest training points. Simple but can be powerful for low-dimensional data. Sensitive to irrelevant features and scale.</div>
+        <div class="model-meta"><span class="meta-tag">lazy learner</span><span class="meta-tag">instance-based</span><span class="meta-tag">scale features!</span><span class="meta-tag">no training phase</span></div>
+      </div>
+      <div class="expand-btn">▾</div>
+    </div>
+    <div class="model-body">
+      <div class="params-grid">
+        <div class="param-card">
+          <div class="param-top"><span class="param-name">n_neighbors</span><span class="param-default">5</span></div>
+          <div class="param-type">int</div>
+          <div class="param-def">Number of nearest neighbors to use. The most critical hyperparameter. Small K = complex, noisy boundary; Large K = smooth boundary. K=1 perfectly memorizes training data.</div>
+          <div class="param-impact-label">▸ impact on</div>
+          <div class="impact-row"><span class="impact-key">bias ↑</span><div class="impact-bar-wrap"><div class="impact-bar bias" style="width:80%"></div></div><span class="impact-val">V.High</span></div>
+          <div class="impact-row"><span class="impact-key">variance ↓</span><div class="impact-bar-wrap"><div class="impact-bar variance" style="width:80%"></div></div><span class="impact-val">V.High</span></div>
+          <div class="param-range"><div class="range-label">tuning range</div><div class="range-values"><span class="range-val">1</span><span class="range-val">3</span><span class="range-val highlight">5–15</span><span class="range-val">20</span><span class="range-val">√N</span></div></div>
+          <div class="param-tip"><strong>Rule of thumb:</strong> Start with K = √n (where n = training samples). Always use odd K for binary classification to avoid ties.</div>
+        </div>
+        <div class="param-card">
+          <div class="param-top"><span class="param-name">weights</span><span class="param-default">'uniform'</span></div>
+          <div class="param-type">{'uniform', 'distance', callable}</div>
+          <div class="param-def">'uniform' weights all K neighbors equally. 'distance' weights by inverse distance — closer neighbors have more influence. 'distance' generally performs better when K is large.</div>
+          <div class="param-range"><div class="range-label">options</div><div class="range-values"><span class="range-val highlight">uniform</span><span class="range-val">distance</span></div></div>
+          <div class="param-tip"><strong>Tip:</strong> Try 'distance' when n_neighbors is large (> 10) — it naturally reduces the impact of far-away points.</div>
+        </div>
+        <div class="param-card">
+          <div class="param-top"><span class="param-name">metric</span><span class="param-default">'minkowski'</span></div>
+          <div class="param-type">str or callable</div>
+          <div class="param-def">Distance metric. Default Minkowski with p=2 is Euclidean. p=1 is Manhattan. Manhattan is preferred when features have very different scales or for high-dimensional data (curse of dimensionality).</div>
+          <div class="param-range"><div class="range-label">common metrics</div><div class="range-values"><span class="range-val highlight">euclidean</span><span class="range-val">manhattan</span><span class="range-val">cosine</span><span class="range-val">hamming</span></div></div>
+          <div class="param-tip"><strong>For high-dim data</strong> (>100 features): consider cosine or Manhattan over Euclidean to reduce the curse of dimensionality.</div>
+        </div>
+        <div class="param-card">
+          <div class="param-top"><span class="param-name">algorithm</span><span class="param-default">'auto'</span></div>
+          <div class="param-type">{'auto', 'ball_tree', 'kd_tree', 'brute'}</div>
+          <div class="param-def">Algorithm used for computing nearest neighbors. 'auto' picks the best. 'kd_tree' is fast for low dimensions; 'ball_tree' handles higher dimensions; 'brute' is exact but O(n²).</div>
+          <div class="param-range"><div class="range-label">recommended</div><div class="range-values"><span class="range-val highlight">auto</span><span class="range-val">ball_tree</span><span class="range-val">kd_tree</span></div></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- MLP -->
+  <div class="model-card" id="mlp" data-category="supervised" data-search="neural network MLP hidden_layer_sizes activation alpha learning_rate momentum">
+    <div class="model-header" onclick="toggle(this)">
+      <span class="model-badge badge-both">CLF/REG</span>
+      <div class="model-info">
+        <div class="model-name">Neural Network (MLP) <span class="model-sklearn">MLPClassifier · MLPRegressor</span></div>
+        <div class="model-desc">Multi-layer perceptron trained with backpropagation. Flexible function approximator suitable for complex patterns. Most hyperparameter-sensitive model in sklearn.</div>
+        <div class="model-meta"><span class="meta-tag">deep learning lite</span><span class="meta-tag">backpropagation</span><span class="meta-tag">universal approximator</span></div>
+      </div>
+      <div class="expand-btn">▾</div>
+    </div>
+    <div class="model-body">
+      <div class="params-grid">
+        <div class="param-card">
+          <div class="param-top"><span class="param-name">hidden_layer_sizes</span><span class="param-default">(100,)</span></div>
+          <div class="param-type">tuple of int</div>
+          <div class="param-def">Defines the architecture: each element is the number of neurons in that layer. (100,) = 1 hidden layer with 100 neurons. (100, 50) = 2 hidden layers. More neurons/layers = more capacity but slower and prone to overfitting.</div>
+          <div class="param-impact-label">▸ impact on</div>
+          <div class="impact-row"><span class="impact-key">capacity</span><div class="impact-bar-wrap"><div class="impact-bar complexity" style="width:90%"></div></div><span class="impact-val">V.High</span></div>
+          <div class="impact-row"><span class="impact-key">speed ↓</span><div class="impact-bar-wrap"><div class="impact-bar speed" style="width:85%"></div></div><span class="impact-val">High↓</span></div>
+          <div class="param-range"><div class="range-label">common architectures</div><div class="range-values"><span class="range-val">(50,)</span><span class="range-val highlight">(100,)</span><span class="range-val">(100,50)</span><span class="range-val">(256,128,64)</span></div></div>
+          <div class="param-tip"><strong>Tip:</strong> Start with 1 hidden layer. A network with 1 hidden layer of (2×input features) neurons is often sufficient.</div>
+        </div>
+        <div class="param-card">
+          <div class="param-top"><span class="param-name">activation</span><span class="param-default">'relu'</span></div>
+          <div class="param-type">{'identity', 'logistic', 'tanh', 'relu'}</div>
+          <div class="param-def">Activation function for hidden layers. 'relu' (Rectified Linear Unit) is the modern default — fast, avoids vanishing gradients. 'tanh' is zero-centered but can saturate. 'logistic' (sigmoid) is rarely used in hidden layers.</div>
+          <div class="param-range"><div class="range-label">options</div><div class="range-values"><span class="range-val highlight">relu</span><span class="range-val">tanh</span><span class="range-val">logistic</span><span class="range-val">identity</span></div></div>
+          <div class="param-tip"><strong>Default relu</strong> is fine for most cases. Try 'tanh' if you have negative feature values and bounded outputs.</div>
+        </div>
+        <div class="param-card">
+          <div class="param-top"><span class="param-name">alpha</span><span class="param-default">0.0001</span></div>
+          <div class="param-type">float</div>
+          <div class="param-def">L2 regularization term (weight decay). Penalizes large weights to prevent overfitting. Equivalent to Ridge regression applied to all network weights.</div>
+          <div class="param-impact-label">▸ impact on</div>
+          <div class="impact-row"><span class="impact-key">variance ↓</span><div class="impact-bar-wrap"><div class="impact-bar variance" style="width:70%"></div></div><span class="impact-val">High↓</span></div>
+          <div class="impact-row"><span class="impact-key">bias ↑</span><div class="impact-bar-wrap"><div class="impact-bar bias" style="width:40%"></div></div><span class="impact-val">Med↑</span></div>
+          <div class="param-range"><div class="range-label">tuning range</div><div class="range-values"><span class="range-val">0.00001</span><span class="range-val highlight">0.0001</span><span class="range-val">0.001</span><span class="range-val">0.01</span><span class="range-val">0.1</span></div></div>
+        </div>
+        <div class="param-card">
+          <div class="param-top"><span class="param-name">learning_rate_init</span><span class="param-default">0.001</span></div>
+          <div class="param-type">float</div>
+          <div class="param-def">Initial learning rate for the weight update. Too high = divergence or overshooting; Too low = very slow convergence. Works with the learning_rate scheduler.</div>
+          <div class="param-impact-label">▸ impact on</div>
+          <div class="impact-row"><span class="impact-key">convergence</span><div class="impact-bar-wrap"><div class="impact-bar complexity" style="width:85%"></div></div><span class="impact-val">V.High</span></div>
+          <div class="param-range"><div class="range-label">tuning range</div><div class="range-values"><span class="range-val">0.0001</span><span class="range-val highlight">0.001</span><span class="range-val">0.01</span></div></div>
+        </div>
+        <div class="param-card">
+          <div class="param-top"><span class="param-name">solver</span><span class="param-default">'adam'</span></div>
+          <div class="param-type">{'lbfgs', 'sgd', 'adam'}</div>
+          <div class="param-def">'adam' is the default and works well in most cases — adaptive moment estimation. 'lbfgs' converges faster for small datasets. 'sgd' is slower but needed if you want momentum/nesterov.</div>
+          <div class="param-range"><div class="range-label">use cases</div><div class="range-values"><span class="range-val highlight">adam (large)</span><span class="range-val">lbfgs (small)</span><span class="range-val">sgd (momentum)</span></div></div>
+        </div>
+        <div class="param-card">
+          <div class="param-top"><span class="param-name">early_stopping</span><span class="param-default">False</span></div>
+          <div class="param-type">bool</div>
+          <div class="param-def">Automatically stops training when validation score stops improving. Prevents overfitting and makes max_iter less critical. Reserves 10% of training data as validation by default.</div>
+          <div class="param-range"><div class="range-label">options</div><div class="range-values"><span class="range-val">False</span><span class="range-val highlight">True</span></div></div>
+          <div class="param-tip"><strong>Always enable</strong> when you have sufficient data. Set validation_fraction to control the split size.</div>
+        </div>
+        <div class="param-card">
+          <div class="param-top"><span class="param-name">batch_size</span><span class="param-default">'auto'</span></div>
+          <div class="param-type">int or 'auto'</div>
+          <div class="param-def">'auto' = min(200, n_samples). Smaller batches → noisier gradients (acts as regularization, slower wall time). Larger batches → smoother gradients, faster per epoch but may generalize worse.</div>
+          <div class="param-range"><div class="range-label">common values</div><div class="range-values"><span class="range-val">32</span><span class="range-val">64</span><span class="range-val highlight">128</span><span class="range-val">256</span><span class="range-val highlight">auto</span></div></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- NAIVE BAYES -->
+  <div class="model-card" id="naive-bayes" data-category="supervised" data-search="naive bayes gaussian multinomial var_smoothing alpha binarize">
+    <div class="model-header" onclick="toggle(this)">
+      <span class="model-badge badge-clf">CLF</span>
+      <div class="model-info">
+        <div class="model-name">Naive Bayes <span class="model-sklearn">GaussianNB · MultinomialNB · BernoulliNB</span></div>
+        <div class="model-desc">Probabilistic classifiers based on Bayes' theorem with strong feature independence assumption. Extremely fast, works well for text classification and high-dimensional data.</div>
+        <div class="model-meta"><span class="meta-tag">probabilistic</span><span class="meta-tag">text classification</span><span class="meta-tag">fast training</span></div>
+      </div>
+      <div class="expand-btn">▾</div>
+    </div>
+    <div class="model-body">
+      <div class="params-grid">
+        <div class="param-card">
+          <div class="param-top"><span class="param-name">var_smoothing</span><span class="param-default">1e-9</span></div>
+          <div class="param-type">float — GaussianNB only</div>
+          <div class="param-def">Portion of the largest variance of all features added to variances for calculation stability. Prevents division by zero. Increasing it smooths the model (higher bias, lower variance).</div>
+          <div class="param-impact-label">▸ impact on</div>
+          <div class="impact-row"><span class="impact-key">stability</span><div class="impact-bar-wrap"><div class="impact-bar speed" style="width:60%"></div></div><span class="impact-val">Med</span></div>
+          <div class="param-range"><div class="range-label">tuning range</div><div class="range-values"><span class="range-val">1e-12</span><span class="range-val highlight">1e-9</span><span class="range-val">1e-6</span><span class="range-val">1e-3</span></div></div>
+          <div class="param-tip"><strong>Tip:</strong> Tune var_smoothing on a log scale using GridSearchCV. It's GaussianNB's only meaningful hyperparameter.</div>
+        </div>
+        <div class="param-card">
+          <div class="param-top"><span class="param-name">alpha</span><span class="param-default">1.0</span></div>
+          <div class="param-type">float — MultinomialNB · BernoulliNB</div>
+          <div class="param-def">Additive (Laplace/Lidstone) smoothing parameter. Prevents zero probability for unseen features (words). α=1 is Laplace smoothing; α&lt;1 is Lidstone smoothing. α=0 means no smoothing.</div>
+          <div class="param-impact-label">▸ impact on</div>
+          <div class="impact-row"><span class="impact-key">bias ↑</span><div class="impact-bar-wrap"><div class="impact-bar bias" style="width:55%"></div></div><span class="impact-val">Med↑</span></div>
+          <div class="param-range"><div class="range-label">tuning range</div><div class="range-values"><span class="range-val">0.01</span><span class="range-val">0.1</span><span class="range-val highlight">1.0</span><span class="range-val">2.0</span><span class="range-val">10</span></div></div>
+        </div>
+        <div class="param-card">
+          <div class="param-top"><span class="param-name">binarize</span><span class="param-default">0.0</span></div>
+          <div class="param-type">float or None — BernoulliNB</div>
+          <div class="param-def">Threshold for binarizing (mapping to booleans) of sample features. If None, input is assumed to already be binary. Useful when working with raw continuous features.</div>
+          <div class="param-range"><div class="range-label">options</div><div class="range-values"><span class="range-val highlight">0.0</span><span class="range-val">0.5</span><span class="range-val">None</span></div></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ═══════════════════════════════════ UNSUPERVISED ═══════════════════════════════════ -->
+
+  <div class="section-header" id="unsup-section">
+    <div class="section-icon unsupervised">🔍</div>
+    <div class="section-title-wrap">
+      <div class="section-category">Part II</div>
+      <div class="section-title">Unsupervised Learning</div>
+    </div>
+    <button class="expand-all-btn" onclick="expandAll('unsupervised')">Expand all</button>
+  </div>
+
+  <!-- K-MEANS -->
+  <div class="model-card" id="kmeans" data-category="unsupervised" data-search="kmeans k-means n_clusters init max_iter n_init algorithm centroids">
+    <div class="model-header" onclick="toggle(this)">
+      <span class="model-badge badge-cluster">CLUSTER</span>
+      <div class="model-info">
+        <div class="model-name">K-Means <span class="model-sklearn">KMeans · MiniBatchKMeans</span></div>
+        <div class="model-desc">Partitions data into K clusters by minimizing within-cluster variance. Simple and scalable but assumes spherical clusters of similar size. Number of clusters must be specified.</div>
+        <div class="model-meta"><span class="meta-tag">centroid-based</span><span class="meta-tag">spherical clusters</span><span class="meta-tag">scale features!</span></div>
+      </div>
+      <div class="expand-btn">▾</div>
+    </div>
+    <div class="model-body">
+      <div class="params-grid">
+        <div class="param-card">
+          <div class="param-top"><span class="param-name">n_clusters</span><span class="param-default">8</span></div>
+          <div class="param-type">int</div>
+          <div class="param-def">Number of clusters (K) to form. The single most important parameter. Too few = clusters are too broad; Too many = over-segmentation. Must be determined using domain knowledge or heuristics.</div>
+          <div class="param-impact-label">▸ impact on</div>
+          <div class="impact-row"><span class="impact-key">inertia ↓</span><div class="impact-bar-wrap"><div class="impact-bar variance" style="width:90%"></div></div><span class="impact-val">V.High</span></div>
+          <div class="param-range"><div class="range-label">selection methods</div><div class="range-values"><span class="range-val highlight">Elbow method</span><span class="range-val">Silhouette score</span><span class="range-val">Gap statistic</span></div></div>
+          <div class="param-tip"><strong>Elbow method:</strong> Plot inertia vs K. Find the "elbow" where adding more clusters yields diminishing improvement in inertia.</div>
+        </div>
+        <div class="param-card">
+          <div class="param-top"><span class="param-name">init</span><span class="param-default">'k-means++'</span></div>
+          <div class="param-type">{'k-means++', 'random', array}</div>
+          <div class="param-def">'k-means++' initializes centroids with a probabilistic method that spreads them out, dramatically reducing chance of poor local optima. 'random' is faster but less reliable.</div>
+          <div class="param-range"><div class="range-label">options</div><div class="range-values"><span class="range-val highlight">k-means++</span><span class="range-val">random</span></div></div>
+          <div class="param-tip"><strong>Always use k-means++.</strong> The only reason to use 'random' is speed on very large datasets where you run many restarts.</div>
+        </div>
+        <div class="param-card">
+          <div class="param-top"><span class="param-name">n_init</span><span class="param-default">10</span></div>
+          <div class="param-type">int or 'auto'</div>
+          <div class="param-def">Number of times the algorithm runs with different centroid seeds. Best result in terms of inertia is kept. More runs = more robust solution but proportionally slower.</div>
+          <div class="param-impact-label">▸ impact on</div>
+          <div class="impact-row"><span class="impact-key">robustness ↑</span><div class="impact-bar-wrap"><div class="impact-bar speed" style="width:70%"></div></div><span class="impact-val">High↑</span></div>
+          <div class="impact-row"><span class="impact-key">speed ↓</span><div class="impact-bar-wrap"><div class="impact-bar complexity" style="width:70%"></div></div><span class="impact-val">High↓</span></div>
+          <div class="param-range"><div class="range-label">common values</div><div class="range-values"><span class="range-val">5</span><span class="range-val highlight">10</span><span class="range-val">20</span></div></div>
+        </div>
+        <div class="param-card">
+          <div class="param-top"><span class="param-name">max_iter</span><span class="param-default">300</span></div>
+          <div class="param-type">int</div>
+          <div class="param-def">Maximum iterations per run. K-means usually converges well before 300 iterations. If it doesn't converge, check for poor initialization or try increasing to 500–1000.</div>
+          <div class="param-range"><div class="range-label">common values</div><div class="range-values"><span class="range-val highlight">300</span><span class="range-val">500</span><span class="range-val">1000</span></div></div>
+        </div>
+        <div class="param-card">
+          <div class="param-top"><span class="param-name">algorithm</span><span class="param-default">'lloyd'</span></div>
+          <div class="param-type">{'lloyd', 'elkan'}</div>
+          <div class="param-def">'lloyd' is the classic K-means. 'elkan' uses the triangle inequality for faster convergence on dense data but uses more memory. 'lloyd' is preferred for sparse data.</div>
+          <div class="param-range"><div class="range-label">options</div><div class="range-values"><span class="range-val highlight">lloyd</span><span class="range-val">elkan</span></div></div>
+          <div class="param-tip"><strong>Tip:</strong> Use 'elkan' if you have dense, continuous features and want faster convergence.</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- DBSCAN -->
+  <div class="model-card" id="dbscan" data-category="unsupervised" data-search="DBSCAN eps min_samples metric algorithm density noise outlier">
+    <div class="model-header" onclick="toggle(this)">
+      <span class="model-badge badge-cluster">CLUSTER</span>
+      <div class="model-info">
+        <div class="model-name">DBSCAN <span class="model-sklearn">DBSCAN · HDBSCAN</span></div>
+        <div class="model-desc">Density-based clustering — groups points in high-density regions and marks low-density points as noise/outliers. Can discover arbitrary-shape clusters and doesn't require K.</div>
+        <div class="model-meta"><span class="meta-tag">density-based</span><span class="meta-tag">outlier detection</span><span class="meta-tag">no K needed</span><span class="meta-tag">arbitrary shapes</span></div>
+      </div>
+      <div class="expand-btn">▾</div>
+    </div>
+    <div class="model-body">
+      <div class="params-grid">
+        <div class="param-card">
+          <div class="param-top"><span class="param-name">eps</span><span class="param-default">0.5</span></div>
+          <div class="param-type">float</div>
+          <div class="param-def">Maximum distance between two samples for one to be considered a neighbor of the other. This is the radius of the neighborhood. Too small = many points classified as noise; Too large = clusters merge.</div>
+          <div class="param-impact-label">▸ impact on</div>
+          <div class="impact-row"><span class="impact-key">cluster count</span><div class="impact-bar-wrap"><div class="impact-bar complexity" style="width:90%"></div></div><span class="impact-val">V.High</span></div>
+          <div class="impact-row"><span class="impact-key">noise ratio</span><div class="impact-bar-wrap"><div class="impact-bar variance" style="width:85%"></div></div><span class="impact-val">V.High</span></div>
+          <div class="param-tip"><strong>How to set eps:</strong> Sort the K-nearest neighbor distances and plot them. Find the "knee" — that distance is a good eps value.</div>
+        </div>
+        <div class="param-card">
+          <div class="param-top"><span class="param-name">min_samples</span><span class="param-default">5</span></div>
+          <div class="param-type">int</div>
+          <div class="param-def">Minimum number of samples in a neighborhood for a point to be considered a core point. Higher = stricter density requirement → more points labeled as noise → more robust to outliers.</div>
+          <div class="param-impact-label">▸ impact on</div>
+          <div class="impact-row"><span class="impact-key">noise points</span><div class="impact-bar-wrap"><div class="impact-bar complexity" style="width:75%"></div></div><span class="impact-val">High</span></div>
+          <div class="param-range"><div class="range-label">recommended</div><div class="range-values"><span class="range-val">2</span><span class="range-val highlight">2×n_features</span><span class="range-val">5</span><span class="range-val">10</span></div></div>
+          <div class="param-tip"><strong>Rule:</strong> Sklearn docs recommend min_samples ≥ 2×n_features. For noisy data, use higher values (10+).</div>
+        </div>
+        <div class="param-card">
+          <div class="param-top"><span class="param-name">metric</span><span class="param-default">'euclidean'</span></div>
+          <div class="param-type">str or callable</div>
+          <div class="param-def">Metric for computing distance in the feature space. The choice of metric significantly changes which points are considered neighbors. Must match the nature of your data.</div>
+          <div class="param-range"><div class="range-label">common choices</div><div class="range-values"><span class="range-val highlight">euclidean</span><span class="range-val">manhattan</span><span class="range-val">cosine</span><span class="range-val">haversine</span></div></div>
+          <div class="param-tip"><strong>For geo-data:</strong> Use haversine. For text/sparse: use cosine. For general: euclidean.</div>
+        </div>
+        <div class="param-card">
+          <div class="param-top"><span class="param-name">leaf_size</span><span class="param-default">30</span></div>
+          <div class="param-type">int</div>
+          <div class="param-def">Leaf size passed to BallTree or KDTree data structure. Affects speed of construction and query. Has no effect on clustering results, only on computation time and memory.</div>
+          <div class="param-impact-label">▸ impact on</div>
+          <div class="impact-row"><span class="impact-key">speed</span><div class="impact-bar-wrap"><div class="impact-bar speed" style="width:45%"></div></div><span class="impact-val">Med</span></div>
+          <div class="param-range"><div class="range-label">common values</div><div class="range-values"><span class="range-val">10</span><span class="range-val highlight">30</span><span class="range-val">50</span><span class="range-val">100</span></div></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- HIERARCHICAL -->
+  <div class="model-card" id="hierarchical" data-category="unsupervised" data-search="hierarchical clustering agglomerative linkage ward affinity n_clusters">
+    <div class="model-header" onclick="toggle(this)">
+      <span class="model-badge badge-cluster">CLUSTER</span>
+      <div class="model-info">
+        <div class="model-name">Agglomerative Clustering <span class="model-sklearn">AgglomerativeClustering</span></div>
+        <div class="model-desc">Bottom-up hierarchical clustering. Starts with each sample as its own cluster, then merges the closest pair at each step. Produces a dendrogram that visualizes the cluster hierarchy.</div>
+        <div class="model-meta"><span class="meta-tag">hierarchical</span><span class="meta-tag">dendrogram</span><span class="meta-tag">no centroids</span></div>
+      </div>
+      <div class="expand-btn">▾</div>
+    </div>
+    <div class="model-body">
+      <div class="params-grid">
+        <div class="param-card">
+          <div class="param-top"><span class="param-name">n_clusters</span><span class="param-default">2</span></div>
+          <div class="param-type">int or None</div>
+          <div class="param-def">Target number of clusters. If None, distance_threshold must be set instead. You can also cut the dendrogram at different heights post-fitting to explore different granularities.</div>
+          <div class="param-range"><div class="range-label">alternatives</div><div class="range-values"><span class="range-val highlight">set K</span><span class="range-val">distance_threshold</span></div></div>
+          <div class="param-tip"><strong>Tip:</strong> Fit with full hierarchy (n_clusters=None, distance_threshold=0), visualize dendrogram, then refit with desired n_clusters.</div>
+        </div>
+        <div class="param-card">
+          <div class="param-top"><span class="param-name">linkage</span><span class="param-default">'ward'</span></div>
+          <div class="param-type">{'ward', 'complete', 'average', 'single'}</div>
+          <div class="param-def">Which distances to use between sets of observations. 'ward' minimizes within-cluster variance — best general-purpose choice. 'complete' (max) makes compact clusters. 'single' (min) creates elongated chain-like clusters.</div>
+          <div class="param-range"><div class="range-label">options by shape</div><div class="range-values"><span class="range-val highlight">ward (compact)</span><span class="range-val">complete</span><span class="range-val">average</span><span class="range-val">single (chains)</span></div></div>
+          <div class="param-tip"><strong>Ward</strong> is best for compact, equal-size clusters. Use 'average' or 'complete' when cluster sizes are unequal.</div>
+        </div>
+        <div class="param-card">
+          <div class="param-top"><span class="param-name">metric</span><span class="param-default">'euclidean'</span></div>
+          <div class="param-type">str or callable</div>
+          <div class="param-def">Metric used to compute the linkage. 'ward' can only use 'euclidean'. For other linkages, you can use 'cosine', 'manhattan', or a precomputed distance matrix.</div>
+          <div class="param-range"><div class="range-label">options</div><div class="range-values"><span class="range-val highlight">euclidean</span><span class="range-val">manhattan</span><span class="range-val">cosine</span><span class="range-val">precomputed</span></div></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- PCA -->
+  <div class="model-card" id="pca" data-category="unsupervised" data-search="PCA n_components whiten svd_solver dimensionality reduction principal component">
+    <div class="model-header" onclick="toggle(this)">
+      <span class="model-badge badge-dim">DIM.RED</span>
+      <div class="model-info">
+        <div class="model-name">Principal Component Analysis <span class="model-sklearn">PCA · IncrementalPCA · SparsePCA</span></div>
+        <div class="model-desc">Linearly transforms data into orthogonal components that explain maximum variance. Used for dimensionality reduction, noise removal, and visualization.</div>
+        <div class="model-meta"><span class="meta-tag">linear</span><span class="meta-tag">orthogonal</span><span class="meta-tag">variance preservation</span></div>
+      </div>
+      <div class="expand-btn">▾</div>
+    </div>
+    <div class="model-body">
+      <div class="params-grid">
+        <div class="param-card">
+          <div class="param-top"><span class="param-name">n_components</span><span class="param-default">None</span></div>
+          <div class="param-type">int, float, 'mle', None</div>
+          <div class="param-def">Number of components to keep. If int: exact number. If float (0,1): select components explaining that fraction of variance (e.g. 0.95 = 95% variance). 'mle' uses Minka's MLE to automatically determine the dimension.</div>
+          <div class="param-impact-label">▸ impact on</div>
+          <div class="impact-row"><span class="impact-key">info retained</span><div class="impact-bar-wrap"><div class="impact-bar speed" style="width:85%"></div></div><span class="impact-val">V.High</span></div>
+          <div class="impact-row"><span class="impact-key">noise removed</span><div class="impact-bar-wrap"><div class="impact-bar variance" style="width:75%"></div></div><span class="impact-val">High</span></div>
+          <div class="param-range"><div class="range-label">common values</div><div class="range-values"><span class="range-val">2 (viz)</span><span class="range-val highlight">0.95</span><span class="range-val">0.99</span><span class="range-val">mle</span></div></div>
+          <div class="param-tip"><strong>Tip:</strong> Use n_components=0.95 for preprocessing pipelines. Plot explained variance ratio curve to choose K for visualization.</div>
+        </div>
+        <div class="param-card">
+          <div class="param-top"><span class="param-name">whiten</span><span class="param-default">False</span></div>
+          <div class="param-type">bool</div>
+          <div class="param-def">If True, components are scaled to have unit variance. Useful when PCA is used as a preprocessing step before algorithms sensitive to feature scale (e.g., SVM, neural networks). Discards relative variance information.</div>
+          <div class="param-range"><div class="range-label">options</div><div class="range-values"><span class="range-val highlight">False (preserve variance)</span><span class="range-val">True (before SVM/MLP)</span></div></div>
+        </div>
+        <div class="param-card">
+          <div class="param-top"><span class="param-name">svd_solver</span><span class="param-default">'auto'</span></div>
+          <div class="param-type">{'auto', 'full', 'arpack', 'randomized', 'covariance_eigh'}</div>
+          <div class="param-def">'full' runs exact SVD. 'randomized' is a fast approximate SVD — use when n_components is small relative to feature count. 'arpack' is for sparse matrices. 'auto' picks best based on data shape.</div>
+          <div class="param-range"><div class="range-label">options</div><div class="range-values"><span class="range-val highlight">auto</span><span class="range-val">randomized (fast)</span><span class="range-val">full (exact)</span><span class="range-val">arpack</span></div></div>
+        </div>
+        <div class="param-card">
+          <div class="param-top"><span class="param-name">random_state</span><span class="param-default">None</span></div>
+          <div class="param-type">int or RandomState</div>
+          <div class="param-def">Seed used by the randomized SVD solver for reproducibility. Set to any integer for deterministic results. Has no effect when svd_solver='full' or 'arpack'.</div>
+          <div class="param-range"><div class="range-label">options</div><div class="range-values"><span class="range-val">None</span><span class="range-val highlight">42</span><span class="range-val">0</span></div></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- t-SNE -->
+  <div class="model-card" id="tsne" data-category="unsupervised" data-search="t-SNE TSNE perplexity learning_rate n_iter metric visualization">
+    <div class="model-header" onclick="toggle(this)">
+      <span class="model-badge badge-dim">DIM.RED</span>
+      <div class="model-info">
+        <div class="model-name">t-SNE <span class="model-sklearn">TSNE</span></div>
+        <div class="model-desc">Non-linear dimensionality reduction especially suited for 2D/3D visualization. Models local structure well by converting similarities to joint probabilities. Very sensitive to hyperparameters.</div>
+        <div class="model-meta"><span class="meta-tag">visualization only</span><span class="meta-tag">non-linear</span><span class="meta-tag">stochastic</span><span class="meta-tag">slow on large N</span></div>
+      </div>
+      <div class="expand-btn">▾</div>
+    </div>
+    <div class="model-body">
+      <div class="params-grid">
+        <div class="param-card">
+          <div class="param-top"><span class="param-name">perplexity</span><span class="param-default">30.0</span></div>
+          <div class="param-type">float</div>
+          <div class="param-def">Related to the number of nearest neighbors considered. Balances attention between local and global structure. Low perplexity = tight local clusters; High perplexity = more global structure. Roughly: 5–50 for most datasets.</div>
+          <div class="param-impact-label">▸ impact on</div>
+          <div class="impact-row"><span class="impact-key">local structure</span><div class="impact-bar-wrap"><div class="impact-bar complexity" style="width:85%"></div></div><span class="impact-val">V.High</span></div>
+          <div class="impact-row"><span class="impact-key">global structure</span><div class="impact-bar-wrap"><div class="impact-bar bias" style="width:65%"></div></div><span class="impact-val">High</span></div>
+          <div class="param-range"><div class="range-label">tuning range</div><div class="range-values"><span class="range-val">5</span><span class="range-val">10</span><span class="range-val highlight">30</span><span class="range-val">50</span><span class="range-val">100</span></div></div>
+          <div class="param-tip"><strong>Critical rule:</strong> Perplexity must be < n_samples. Try multiple values (5, 30, 50) and compare visualizations.</div>
+        </div>
+        <div class="param-card">
+          <div class="param-top"><span class="param-name">learning_rate</span><span class="param-default">'auto'</span></div>
+          <div class="param-type">float or 'auto'</div>
+          <div class="param-def">Controls step size during optimization. 'auto' = max(N/early_exaggeration/4, 50). Too high = "ball" appearance; Too low = compressed/dense cluster in center. Usually in range 10–1000.</div>
+          <div class="param-range"><div class="range-label">manual range</div><div class="range-values"><span class="range-val">10</span><span class="range-val">100</span><span class="range-val highlight">200</span><span class="range-val">500</span><span class="range-val highlight">auto</span></div></div>
+          <div class="param-tip"><strong>Use 'auto'</strong> unless you see degenerate embeddings. For &gt;10k samples, higher learning_rate is usually better.</div>
+        </div>
+        <div class="param-card">
+          <div class="param-top"><span class="param-name">n_iter</span><span class="param-default">1000</span></div>
+          <div class="param-type">int ≥ 250</div>
+          <div class="param-def">Maximum iterations for optimization. If the KL-divergence is still decreasing at 1000, increase. Too few iterations → poorly separated clusters. Most embeddings stabilize by 1000.</div>
+          <div class="param-range"><div class="range-label">common values</div><div class="range-values"><span class="range-val highlight">1000</span><span class="range-val">2000</span><span class="range-val">5000</span></div></div>
+        </div>
+        <div class="param-card">
+          <div class="param-top"><span class="param-name">metric</span><span class="param-default">'euclidean'</span></div>
+          <div class="param-type">str or callable</div>
+          <div class="param-def">Metric to compute pairwise distances in the original space. For text/sparse: 'cosine'. For images: 'euclidean'. You can also precompute a distance matrix and use metric='precomputed'.</div>
+          <div class="param-range"><div class="range-label">options</div><div class="range-values"><span class="range-val highlight">euclidean</span><span class="range-val">cosine</span><span class="range-val">precomputed</span></div></div>
+        </div>
+        <div class="param-card">
+          <div class="param-top"><span class="param-name">early_exaggeration</span><span class="param-default">12.0</span></div>
+          <div class="param-type">float</div>
+          <div class="param-def">Controls the tightness of clusters in the early phase of optimization. Higher values allow the algorithm to form well-separated clusters before the "compression" phase.</div>
+          <div class="param-range"><div class="range-label">tuning range</div><div class="range-values"><span class="range-val">4</span><span class="range-val highlight">12</span><span class="range-val">50</span><span class="range-val">100</span></div></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- GMM -->
+  <div class="model-card" id="gmm" data-category="unsupervised" data-search="gaussian mixture GMM n_components covariance_type max_iter reg_covar">
+    <div class="model-header" onclick="toggle(this)">
+      <span class="model-badge badge-cluster">CLUSTER</span>
+      <div class="model-info">
+        <div class="model-name">Gaussian Mixture Models <span class="model-sklearn">GaussianMixture · BayesianGaussianMixture</span></div>
+        <div class="model-desc">Probabilistic model that assumes data was generated from K Gaussian distributions. Soft assignments (probability of belonging to each cluster). More flexible than K-means.</div>
+        <div class="model-meta"><span class="meta-tag">probabilistic</span><span class="meta-tag">soft assignments</span><span class="meta-tag">EM algorithm</span></div>
+      </div>
+      <div class="expand-btn">▾</div>
+    </div>
+    <div class="model-body">
+      <div class="params-grid">
+        <div class="param-card">
+          <div class="param-top"><span class="param-name">n_components</span><span class="param-default">1</span></div>
+          <div class="param-type">int</div>
+          <div class="param-def">Number of mixture components (clusters). Use BIC or AIC to select the optimal number: fit multiple models and choose the one minimizing BIC/AIC.</div>
+          <div class="param-range"><div class="range-label">selection methods</div><div class="range-values"><span class="range-val highlight">BIC criterion</span><span class="range-val">AIC criterion</span><span class="range-val">Silhouette</span></div></div>
+          <div class="param-tip"><strong>Tip:</strong> Plot BIC vs n_components. The minimum BIC gives the best model complexity tradeoff.</div>
+        </div>
+        <div class="param-card">
+          <div class="param-top"><span class="param-name">covariance_type</span><span class="param-default">'full'</span></div>
+          <div class="param-type">{'full', 'tied', 'diag', 'spherical'}</div>
+          <div class="param-def">'full': each component has its own arbitrary covariance (most flexible). 'tied': all share same matrix. 'diag': axis-aligned ellipses per component. 'spherical': equal variance in all directions (like K-means).</div>
+          <div class="param-range"><div class="range-label">flexibility</div><div class="range-values"><span class="range-val">spherical (simple)</span><span class="range-val">diag</span><span class="range-val">tied</span><span class="range-val highlight">full (flexible)</span></div></div>
+          <div class="param-tip"><strong>Rule:</strong> Start with 'full'. If you have few samples per component, use 'diag' or 'spherical' to avoid overfitting the covariance.</div>
+        </div>
+        <div class="param-card">
+          <div class="param-top"><span class="param-name">reg_covar</span><span class="param-default">1e-6</span></div>
+          <div class="param-type">float</div>
+          <div class="param-def">Regularization added to diagonal of covariance matrices to ensure they are positive definite. Acts as numerical stability parameter. Increase if you see singular matrix errors.</div>
+          <div class="param-range"><div class="range-label">tuning range</div><div class="range-values"><span class="range-val highlight">1e-6</span><span class="range-val">1e-4</span><span class="range-val">1e-2</span></div></div>
+        </div>
+        <div class="param-card">
+          <div class="param-top"><span class="param-name">n_init</span><span class="param-default">1</span></div>
+          <div class="param-type">int</div>
+          <div class="param-def">Number of initializations. EM algorithm is sensitive to initialization. Running multiple times and picking the best log-likelihood result is strongly recommended.</div>
+          <div class="param-range"><div class="range-label">recommended</div><div class="range-values"><span class="range-val">1</span><span class="range-val highlight">5</span><span class="range-val">10</span></div></div>
+          <div class="param-tip"><strong>Always increase n_init</strong> beyond 1. GMMs are sensitive to initialization and can converge to poor local optima.</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ISOLATION FOREST -->
+  <div class="model-card" id="isolation-forest" data-category="unsupervised" data-search="isolation forest n_estimators contamination max_samples anomaly outlier detection">
+    <div class="model-header" onclick="toggle(this)">
+      <span class="model-badge badge-dim">ANOMALY</span>
+      <div class="model-info">
+        <div class="model-name">Isolation Forest <span class="model-sklearn">IsolationForest</span></div>
+        <div class="model-desc">Anomaly detection using random forests. Anomalies are isolated faster (shorter paths) because they are few and different. Efficient for high-dimensional data.</div>
+        <div class="model-meta"><span class="meta-tag">anomaly detection</span><span class="meta-tag">tree-based</span><span class="meta-tag">unsupervised</span></div>
+      </div>
+      <div class="expand-btn">▾</div>
+    </div>
+    <div class="model-body">
+      <div class="params-grid">
+        <div class="param-card">
+          <div class="param-top"><span class="param-name">n_estimators</span><span class="param-default">100</span></div>
+          <div class="param-type">int</div>
+          <div class="param-def">Number of isolation trees. More trees = more stable anomaly scores. Diminishing returns after ~100. Performance usually stabilizes well before 500.</div>
+          <div class="param-range"><div class="range-label">tuning range</div><div class="range-values"><span class="range-val">50</span><span class="range-val highlight">100</span><span class="range-val">200</span><span class="range-val">500</span></div></div>
+        </div>
+        <div class="param-card">
+          <div class="param-top"><span class="param-name">contamination</span><span class="param-default">'auto'</span></div>
+          <div class="param-type">float (0, 0.5] or 'auto'</div>
+          <div class="param-def">Expected proportion of outliers in the dataset. Used to set the threshold on the scores. 'auto' uses the original paper's method. Set explicitly if you know the approximate outlier rate.</div>
+          <div class="param-impact-label">▸ impact on</div>
+          <div class="impact-row"><span class="impact-key">precision</span><div class="impact-bar-wrap"><div class="impact-bar complexity" style="width:80%"></div></div><span class="impact-val">V.High</span></div>
+          <div class="param-range"><div class="range-label">tuning range</div><div class="range-values"><span class="range-val highlight">auto</span><span class="range-val">0.01</span><span class="range-val">0.05</span><span class="range-val">0.1</span><span class="range-val">0.2</span></div></div>
+          <div class="param-tip"><strong>Key parameter!</strong> If you set it too low, real anomalies may be missed. Too high = too many false positives. Tune based on domain knowledge.</div>
+        </div>
+        <div class="param-card">
+          <div class="param-top"><span class="param-name">max_samples</span><span class="param-default">'auto'</span></div>
+          <div class="param-type">int, float or 'auto'</div>
+          <div class="param-def">Number of samples to draw to train each isolation tree. 'auto' = min(256, n_samples). Smaller samples = faster trees, more diverse forest. The original paper uses 256 as the default.</div>
+          <div class="param-range"><div class="range-label">common values</div><div class="range-values"><span class="range-val highlight">auto (256)</span><span class="range-val">128</span><span class="range-val">512</span><span class="range-val">1.0</span></div></div>
+          <div class="param-tip"><strong>Tip:</strong> Increasing max_samples beyond 256 rarely improves detection — the algorithm relies on shallow trees.</div>
+        </div>
+        <div class="param-card">
+          <div class="param-top"><span class="param-name">max_features</span><span class="param-default">1.0</span></div>
+          <div class="param-type">int or float</div>
+          <div class="param-def">Number of features to draw from X to train each tree. Default 1.0 uses all features. Reducing can increase diversity of trees and speed up training.</div>
+          <div class="param-range"><div class="range-label">options</div><div class="range-values"><span class="range-val highlight">1.0</span><span class="range-val">0.5</span><span class="range-val">sqrt</span></div></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div id="no-results" class="no-results" style="display:none">
+    No models or hyperparameters match "<span id="search-term"></span>"
+  </div>
+
+  </div><!-- end cards-container -->
+</main>
+
+<script>
+  function toggle(header) {
+    const card = header.closest('.model-card');
+    card.classList.toggle('expanded');
+  }
+
+  function highlight(link) {
+    document.querySelectorAll('.nav-item').forEach(i => i.classList.remove('active'));
+    link.classList.add('active');
+  }
+
+  function expandAll(category) {
+    const cards = document.querySelectorAll(`.model-card[data-category="${category}"]`);
+    const allExpanded = [...cards].every(c => c.classList.contains('expanded'));
+    cards.forEach(c => {
+      if (allExpanded) c.classList.remove('expanded');
+      else c.classList.add('expanded');
+    });
+    const btn = category === 'supervised'
+      ? document.querySelector('#sup-section .expand-all-btn')
+      : document.querySelector('#unsup-section .expand-all-btn');
+    btn.textContent = allExpanded ? 'Expand all' : 'Collapse all';
+  }
+
+  function filterCards() {
+    const query = document.getElementById('searchInput').value.toLowerCase().trim();
+    const cards = document.querySelectorAll('.model-card');
+    let anyVisible = false;
+
+    cards.forEach(card => {
+      const searchData = card.getAttribute('data-search') || '';
+      const name = card.querySelector('.model-name')?.textContent || '';
+      const text = (searchData + ' ' + name).toLowerCase();
+      const show = !query || text.includes(query);
+      card.style.display = show ? '' : 'none';
+      if (show) anyVisible = true;
+    });
+
+    const noResults = document.getElementById('no-results');
+    const supHeader = document.getElementById('sup-section');
+    const unsupHeader = document.getElementById('unsup-section');
+    noResults.style.display = (!anyVisible && query) ? '' : 'none';
+    document.getElementById('search-term').textContent = query;
+
+    // Show/hide section headers
+    const supVisible = [...document.querySelectorAll('.model-card[data-category="supervised"]')].some(c => c.style.display !== 'none');
+    const unsupVisible = [...document.querySelectorAll('.model-card[data-category="unsupervised"]')].some(c => c.style.display !== 'none');
+    supHeader.style.display = supVisible ? '' : 'none';
+    unsupHeader.style.display = unsupVisible ? '' : 'none';
+  }
+
+  // Keyboard shortcut
+  document.addEventListener('keydown', e => {
+    if ((e.metaKey || e.ctrlKey) && e.key === 'k') {
+      e.preventDefault();
+      document.getElementById('searchInput').focus();
+    }
+    if (e.key === 'Escape') {
+      document.getElementById('searchInput').value = '';
+      filterCards();
+    }
+  });
+
+  // Animate impact bars on expand
+  const observer = new IntersectionObserver(entries => {
+    entries.forEach(entry => {
+      if (entry.isIntersecting) {
+        entry.target.querySelectorAll('.impact-bar').forEach(bar => {
+          const w = bar.style.width;
+          bar.style.width = '0%';
+          setTimeout(() => { bar.style.width = w; }, 100);
+        });
+      }
+    });
+  }, { threshold: 0.2 });
+
+  document.querySelectorAll('.model-body').forEach(body => observer.observe(body));
+</script>
+</body>
+</html>
